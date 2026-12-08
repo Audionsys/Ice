@@ -1681,11 +1681,13 @@ function crowdTick(t){ const C=R3.crowd3; if(!C) return; const U=C.U; U.uT.value
   // Automatische Qualitätsanpassung: läuft es zäh, erst Auflösung, dann Zuschauerzahl reduzieren
   const now=performance.now(), Q=C.Q||(C.Q={last:now,avg:16,lvl:0,tLvl:now}); const d=Math.min(100,now-Q.last); Q.last=now; Q.avg+=(d-Q.avg)*.05;
   if((state==='play'||state==='replay'||state==='entry')&&Q.avg>20&&now-Q.tLvl>3000&&Q.lvl<3){ Q.lvl++; Q.tLvl=now;
-    if(Q.lvl===1) R3.r.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25)); if(Q.lvl===2) C.autoK=.55; if(Q.lvl===3){R3.r.setPixelRatio(1); C.autoK=.35;} applyCrowd(); R3.r.setSize(W,H,false); } }
+    if(Q.lvl===1) R3.r.setPixelRatio(prBudget(1.25,1.6e6,true)); if(Q.lvl===2) C.autoK=.55; if(Q.lvl===3){R3.r.setPixelRatio(1); C.autoK=.35;} applyCrowd(); R3.r.setSize(W,H,false); } }
+// Auflösung der 3D-Ansicht nach Pixelmenge begrenzen: große Bildschirme (iPad) sonst zu teuer für flüssige 60 Bilder/s
+function prBudget(cap,px,all){ const lim=(all||navigator.maxTouchPoints>0)?Math.sqrt(px/Math.max(1,W*H)):9; return Math.max(1,Math.min(window.devicePixelRatio||1,cap,lim)); }
 function init3D(){
   const cv3=document.getElementById('c3');
   const r=new THREE.WebGLRenderer({canvas:cv3,antialias:true,powerPreference:'high-performance'});
-  r.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6)); r.setSize(W,H,false);
+  r.setPixelRatio(prBudget(1.6,2.3e6)); r.setSize(W,H,false);
   r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap; r.outputColorSpace=THREE.SRGBColorSpace;
   r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.1; r.setScissorTest(true);
   const scene=new THREE.Scene(); scene.background=new THREE.Color('#090d1f'); scene.fog=new THREE.Fog('#090d1f',55,120);
