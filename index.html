@@ -1680,7 +1680,7 @@ function lightsTick(t){ const L=R3.L3; if(!L) return; const ex=Math.max(excite||
 function crowdTick(t){ const C=R3.crowd3; if(!C) return; const U=C.U; U.uT.value=t; U.uClap.value+=(clapLevel()-U.uClap.value)*.2; U.uEx.value=excite||0;
   // Automatische Qualitätsanpassung: läuft es zäh, erst Auflösung, dann Zuschauerzahl reduzieren
   const now=performance.now(), Q=C.Q||(C.Q={last:now,avg:16,lvl:0,tLvl:now}); const d=Math.min(100,now-Q.last); Q.last=now; Q.avg+=(d-Q.avg)*.05;
-  if((state==='play'||state==='replay'||state==='entry')&&Q.avg>24&&now-Q.tLvl>3000&&Q.lvl<3){ Q.lvl++; Q.tLvl=now;
+  if((state==='play'||state==='replay'||state==='entry')&&Q.avg>20&&now-Q.tLvl>3000&&Q.lvl<3){ Q.lvl++; Q.tLvl=now;
     if(Q.lvl===1) R3.r.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25)); if(Q.lvl===2) C.autoK=.55; if(Q.lvl===3){R3.r.setPixelRatio(1); C.autoK=.35;} applyCrowd(); R3.r.setSize(W,H,false); } }
 function init3D(){
   const cv3=document.getElementById('c3');
@@ -2726,8 +2726,13 @@ function renderReplay2(t,now){
   drawFXA(RV); drawFXB(RV);
   g.restore();
 }
+// Messanzeige: Adresse mit ?fps aufrufen -> Bilder pro Sekunde, längstes Bild der letzten Sekunde, Qualitätsstufe
+const FPSM=/[?&]fps\b/.test(location.search)?{n:0,mx:0,t:0,el:null,last:0}:null;
+function fpsTick(now){ const F=FPSM; if(!F.el){ F.el=document.createElement('div'); F.el.style.cssText='position:fixed;left:8px;bottom:8px;z-index:99;background:rgba(0,0,0,.75);color:#7dffb2;font:700 13px monospace;padding:4px 8px;border-radius:6px;pointer-events:none'; document.body.appendChild(F.el); F.t=now; }
+  if(F.last){ F.mx=Math.max(F.mx,now-F.last); } F.last=now; F.n++;
+  if(now-F.t>=1000){ const Q=(typeof R3!=='undefined'&&R3&&R3.crowd3&&R3.crowd3.Q)||{}; F.el.textContent=Math.round(F.n*1000/(now-F.t))+' fps · max '+Math.round(F.mx)+' ms · Stufe '+(Q.lvl||0)+' · '+W+'x'+H+' @'+(typeof R3!=='undefined'&&R3&&R3.r?R3.r.getPixelRatio():DPR); F.n=0; F.mx=0; F.t=now; } }
 function frame(now){
-  requestAnimationFrame(frame); FRAME_T=now/1000;
+  requestAnimationFrame(frame); FRAME_T=now/1000; if(FPSM) fpsTick(now);
   const dt=Math.min(.05,(now-(lastT||now))/1000); lastT=now;
   if(state==='play'){scheduleMusic(); const t=update(dt); render(t,now);}
   else if(state==='paused'){ }
