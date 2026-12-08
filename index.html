@@ -87,7 +87,8 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
 .chip.on{background:#f5c518;color:#141414;border-color:#f5c518;font-weight:700}
 .avp input{width:150px;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font:inherit;text-transform:uppercase}
 .avcode{font-family:ui-monospace,Menlo,monospace;font-size:17px;letter-spacing:1px;color:#f5c518}
-#pz{position:fixed;top:8px;right:8px;z-index:6;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(10,16,40,.6);color:#fff;font-size:15px;display:none;z-index:5}
+@media (pointer:coarse){#pz{top:calc(34px + env(safe-area-inset-top,0px)) !important;width:46px !important;height:46px !important;font-size:18px !important}}
+#pz{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px));z-index:6;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(10,16,40,.6);color:#fff;font-size:15px;display:none;z-index:5}
 .don{color:#f5c518!important;font-weight:700;text-decoration:none;border:1px solid rgba(245,197,24,.55);border-radius:999px;padding:4px 12px}.don:hover{background:rgba(245,197,24,.15)}
 .donbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 4px;padding:10px 14px;border-radius:14px;text-decoration:none;color:#fff;background:linear-gradient(90deg,rgba(245,197,24,.16),rgba(245,197,24,.06));border:1px solid rgba(245,197,24,.45)}
 .donbar span{font-size:13px;font-weight:700;line-height:1.3}.donbar small{display:block;font-weight:400;opacity:.75;font-size:12px}
@@ -2733,9 +2734,17 @@ let FPSM=(/[?&]fps\b/.test(location.search)||localStorage.getItem('eiskuer_fps')
 function setFps(on){ try{localStorage.setItem('eiskuer_fps',on?'1':'0');}catch(e){} if(on&&!FPSM) FPSM={n:0,mx:0,t:0,el:null,last:0}; if(!on&&FPSM){ if(FPSM.el) FPSM.el.remove(); FPSM=null; } }
 function fpsTick(now){ const F=FPSM; if(!F.el){ F.el=document.createElement('div'); F.el.style.cssText='position:fixed;left:8px;bottom:8px;z-index:99;background:rgba(0,0,0,.75);color:#7dffb2;font:700 13px monospace;padding:4px 8px;border-radius:6px;pointer-events:none'; document.body.appendChild(F.el); F.t=now; }
   if(F.last){ F.mx=Math.max(F.mx,now-F.last); } F.last=now; F.n++;
-  if(now-F.t>=1000){ const Q=(typeof R3!=='undefined'&&R3&&R3.crowd3&&R3.crowd3.Q)||{}; F.el.textContent=Math.round(F.n*1000/(now-F.t))+' fps · max '+Math.round(F.mx)+' ms · Stufe '+(Q.lvl||0)+' · '+W+'x'+H+' @'+(typeof R3!=='undefined'&&R3&&R3.r?R3.r.getPixelRatio():DPR); F.n=0; F.mx=0; F.t=now; } }
+  if(now-F.t>=1000){ const Q=(typeof R3!=='undefined'&&R3&&R3.crowd3&&R3.crowd3.Q)||{}; F.el.textContent=Math.round(F.n*1000/(now-F.t))+' fps · max '+Math.round(F.mx)+' ms · Takt '+(VS.T||0).toFixed(2)+' ±'+(VS.jit||0).toFixed(1)+' ms · Stufe '+(Q.lvl||0)+' · '+W+'x'+H+' @'+(typeof R3!=='undefined'&&R3&&R3.r?R3.r.getPixelRatio():DPR); F.n=0; F.mx=0; F.t=now; } }
+// Gleichmäßiger Bildtakt: der Zeitstempel des Browsers schwankt (v. a. iOS) um einige ms, obwohl die Bilder im festen Takt erscheinen.
+// Für fallende Pfeile zählt deshalb eine am Bildschirmtakt eingerastete Zeit; sie wird nur sanft zur echten Zeit nachgeführt.
+const VS={T:0,s:0,last:0,buf:[]};
+function vsyncT(now){ const V=VS; if(!V.last){V.last=now;V.s=now;return now;} const d=now-V.last; V.last=now;
+  if(d<=0||d>100){ V.s=now; return now; }
+  if(!V.T){ V.buf.push(d); if(V.buf.length<30){ V.s=now; return now; } const b=[...V.buf].sort((a,c)=>a-c); V.T=b[15]; if(V.T<4||V.T>40) {V.T=0;V.buf=[];V.s=now;return now;} V.s=now; return now; }
+  const k=Math.max(1,Math.round(d/V.T)); if(Math.abs(d/k-V.T)<V.T*.25) V.T+=(d/k-V.T)*.02;
+  V.s+=k*V.T; const e=now-V.s; if(Math.abs(e)>V.T*1.5) V.s=now; else V.s+=e*.04; VS.jit=(VS.jit||0)*.98+Math.abs(e)*.02; return V.s; }
 function frame(now){
-  requestAnimationFrame(frame); FRAME_T=now/1000; if(FPSM) fpsTick(now);
+  requestAnimationFrame(frame); FRAME_T=vsyncT(now)/1000; if(FPSM) fpsTick(now);
   const dt=Math.min(.05,(now-(lastT||now))/1000); lastT=now;
   if(state==='play'){scheduleMusic(); const t=update(dt); render(t,now);}
   else if(state==='paused'){ }
