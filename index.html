@@ -2572,7 +2572,10 @@ function camTop(){const c=R3.cTop;c.position.set(0,52,6);c.lookAt(0,0,0);c.fov=4
 function draw3DViews(views){
   const r=R3.r; r.setScissorTest(true);
   r.setViewport(0,0,W,H); r.setScissor(0,0,W,H); r.setClearColor('#070b18',1); r.clear();
-  for(const v of views){const {x,y,w,h}=v.rect;if(w<2||h<2)continue;const gy=H-(y+h);r.setViewport(x,gy,w,h);r.setScissor(x,gy,w,h);v.cam.aspect=w/h;v.cam.updateProjectionMatrix();r.render(R3.scene,v.cam);}
+  // Schatten nur einmal pro Bild berechnen (nicht für jede Ansicht neu); in der kleinen Karte von oben keine Zuschauer zeichnen
+  r.shadowMap.autoUpdate=false; r.shadowMap.needsUpdate=true; const IM=R3.crowd3&&R3.crowd3.IM;
+  for(const v of views){const {x,y,w,h}=v.rect;if(w<2||h<2)continue;const gy=H-(y+h);r.setViewport(x,gy,w,h);r.setScissor(x,gy,w,h);v.cam.aspect=w/h;v.cam.updateProjectionMatrix();
+    const hide=IM&&IM.visible&&v.cam===R3.cTop&&views.length>1; if(hide) IM.visible=false; r.render(R3.scene,v.cam); if(hide) IM.visible=true;}
 }
 // Bildschirm-Rechteck der Läufer (für Einblendungen, die sie nicht verdecken sollen)
 function skBox(cam,rect){ if(!R3||!P||P.team) return null; cam.updateMatrixWorld(); let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
@@ -2699,7 +2702,8 @@ function renderReplay2(t,now){
   g.fillStyle=(Math.floor(now/500)%2)?'#ff3b3b':'#a01818'; g.beginPath(); g.arc(RV.x+24,RV.y+25,5,0,TAU); g.fill();
   g.fillStyle='#fff'; g.font='800 13px system-ui,sans-serif'; g.fillText(fit('WIEDERHOLUNG · '+P.label.toUpperCase(),Math.min(RV.w-160,260)),RV.x+36,RV.y+25);
   // Knöpfe
-  const b1={x:RV.x+RV.w-104,y:RV.y+10,w:94,h:30}, b2={x:RV.x+RV.w-104,y:RV.y+46,w:94,h:30}, b3={x:RV.x+RV.w-104,y:RV.y+82,w:94,h:30};
+  const bo=(navigator.maxTouchPoints>0?46:10), bw=112, bh=36; /* auf Touch-Geräten unter die Statusleiste rücken */
+  const b1={x:RV.x+RV.w-bw-10,y:RV.y+bo,w:bw,h:bh}, b2={x:RV.x+RV.w-bw-10,y:RV.y+bo+bh+8,w:bw,h:bh}, b3={x:RV.x+RV.w-bw-10,y:RV.y+bo+2*(bh+8),w:bw,h:bh};
   for(const [b,txt] of [[b1,'Überspringen ⏭'],[b2,'Nächstes »'],[b3,RPHW_N[RPHW]]]){g.fillStyle='rgba(255,255,255,.92)';rr(g,b.x,b.y,b.w,b.h,8);g.fill();g.fillStyle='#14204a';g.font='800 12px system-ui,sans-serif';g.textAlign='center';g.fillText(txt,b.x+b.w/2,b.y+b.h/2);}
   RP.ui.skip=b1; RP.ui.next=b2; RP.ui.hw=b3;
   // Zeitleiste mit Elementen
