@@ -132,6 +132,12 @@ let THREE=null, R3=null, use3D=true, useGrace=true; // 3D ist jetzt immer an (2D
 const TAU=Math.PI*2, PI=Math.PI;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const sm=u=>u*u*(3-2*u);
+// Realistische Drehtempi: Sprünge drehen in der Luft fast gleichmäßig (statt stark zu beschleunigen), Pirouetten je nach Position, Twizzles nacheinander statt gestapelt
+const jrot=u=>.7*u+.3*sm(u);
+const SPIN_W={upright:13,sit:9.5,camel:7,layback:8.5,biellmann:7.5};
+const spinRate=p=>SPIN_W[p]||10;
+const TWZ_D=.52;
+function addTwz(o,t){ const l=o.twz[o.twz.length-1]; if(l&&l.t0>t) return; o.twz.push({t0:l?Math.max(t,l.t0+TWZ_D*.85):t,prev:0}); }
 const wrap=a=>{a=(a+PI)%TAU; if(a<0)a+=TAU; return a-PI;};
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
 const LANES=['←','↓','↑','→'], LCOL=['#ff4fa3','#36d1ff','#5dff8f','#ffb347'], LROT=[-PI/2,PI,0,PI/2];
@@ -831,7 +837,7 @@ function onNote(n,t){
   if(bad) el.bad++;
   if(P.team){teamNote(n,t,bad);return;}
   if(el.type==='steps'){
-    if(!bad&&n.res<=1) sk.twz.push({t0:t,prev:0}); else sk.stumbleT=t;
+    if(!bad&&n.res<=1) addTwz(sk,t); else sk.stumbleT=t;
     if(el.bad===Math.max(3,Math.ceil(el.notes.length*.3))&&!el.fell){el.fell=true;doFall(t,'Sturz in der Schrittfolge');}
   }
   if(el.type==='trans'&&n.res===3) sk.stumbleT=t;
@@ -996,7 +1002,7 @@ function pairUpdate(dt,t,entry){
   else if(mode==='pspin'||mode==='dspiral'){
     if(!el.C){el.C=[(G.x+B.x)/2,(G.y+B.y)/2]; if(mode==='dspiral')el.C=[B.x,B.y]; el.th=Math.atan2(G.y-el.C[1],G.x-el.C[0]); el.R=Math.hypot(G.y-el.C[1],G.x-el.C[0]);}
     const ramp=sm2((t-(el.tFirst-.6))/.6)*(1-sm2((t-(el.tLast+P.spb-.1))/.6));
-    if(mode==='pspin'){ el.th-=12*dt*ramp; const r=.55; el.R+=(r-el.R)*Math.min(1,dt*6);
+    if(mode==='pspin'){ el.th-=6.5*dt*ramp; const r=.55; el.R+=(r-el.R)*Math.min(1,dt*6);
       G.x=el.C[0]+Math.cos(el.th)*el.R; G.y=el.C[1]+Math.sin(el.th)*el.R; G.head=el.th-PI/2; G.mh=G.head; G.face=0; G.spinW=0;
       tx=el.C[0]-Math.cos(el.th)*el.R; ty=el.C[1]-Math.sin(el.th)*el.R; th=el.th+PI/2; bp='spin'; B.spinPose=G.spinPose; B.face=0; }
     else { el.th+=3.4*dt*ramp; el.R+=(1.35-el.R)*Math.min(1,dt*3); gm='dspiral';
@@ -1031,7 +1037,7 @@ function update(dt){
       for(const p of el.parts){
         if(p.skip) continue; const Tk=p.Tk;
         if(t>=Tk-1.2&&t<Tk){faceT=p.fwd?0:PI;vT=8;if(t>Tk-.3)pose='prep';}
-        else if(t>=Tk&&t<Tk+p.air){const u=(t-Tk)/p.air;z=Math.sin(PI*u);pose='tuck';air=true;const f=p.total*TAU*sm(u);dAng-=f-(p.prevF||0);p.prevF=f;if(!p.took){p.took=true;takeoffFx(p);}}
+        else if(t>=Tk&&t<Tk+p.air){const u=(t-Tk)/p.air;z=Math.sin(PI*u);pose='tuck';air=true;const f=p.total*TAU*jrot(u);dAng-=f-(p.prevF||0);p.prevF=f;if(!p.took){p.took=true;takeoffFx(p);}}
         if(t>=Tk+p.air&&!p.landed){p.landed=true;const f=p.total*TAU;dAng-=f-(p.prevF||0);p.prevF=f;land(el,p,t);}
         if(p.landed&&t<Tk+p.air+.9){faceT=PI;vT=6.5;pose=p.out==='clean'?'land':p.out==='under'?'stumble':'fall';}
       }
@@ -1054,9 +1060,9 @@ function update(dt){
   if(air||spinning){trail.push({x:sk.x,y:sk.y,a:sk.head+sk.face,l:0});} for(let i=trail.length-1;i>=0;i--){trail[i].l+=dt;if(trail[i].l>.5)trail.splice(i,1);}
   // rotation
   sk.face+=dAng;
-  sk.spinW+=((spinning?-15:0)-sk.spinW)*Math.min(1,dt*(spinning?3:2.5));
+  sk.spinW+=((spinning?-spinRate(spinPose):0)-sk.spinW)*Math.min(1,dt*(spinning?3:2.5));
   sk.face+=sk.spinW*dt;
-  for(let i=sk.twz.length-1;i>=0;i--){const w=sk.twz[i],u=clamp((t-w.t0)/.34,0,1),f=TAU*sm(u);sk.face-=f-w.prev;w.prev=f;if(u>=1)sk.twz.splice(i,1);}
+  for(let i=sk.twz.length-1;i>=0;i--){const w=sk.twz[i],u=clamp((t-w.t0)/TWZ_D,0,1),f=TAU*sm(u);sk.face-=f-w.prev;w.prev=f;if(u>=1)sk.twz.splice(i,1);}
   if(!air&&!spinning&&Math.abs(sk.spinW)<3&&!sk.twz.length) sk.face+=wrap(faceT-sk.face)*Math.min(1,dt*4);
   sk.z=z; sk.pose=pose; sk.spinPose=spinPose; sk.flare+=((spinning||air?1:0)-sk.flare)*Math.min(1,dt*4); sk.air=air;
   // tracings
@@ -1384,7 +1390,7 @@ function updateTeam(dt,t){
     // synchrone Sprünge (Sprung-Element)
     if(el&&el.jumps) for(const J of el.jumps){ const Tk=J.Tk+m.lag;
       if(t>=Tk-1.1&&t<Tk){m.faceT=J.fwd?0:PI; if(t>Tk-.3) pose='prep';}
-      else if(t>=Tk&&t<Tk+J.air){const u=(t-Tk)/J.air;m.z=Math.sin(PI*u);pose='tuck';air=true;const f=J.total*TAU*sm(u);m.face-=f-(m.jf[J.id]||0);m.jf[J.id]=f;}
+      else if(t>=Tk&&t<Tk+J.air){const u=(t-Tk)/J.air;m.z=Math.sin(PI*u);pose='tuck';air=true;const f=J.total*TAU*jrot(u);m.face-=f-(m.jf[J.id]||0);m.jf[J.id]=f;}
       else if(t>=Tk+J.air&&t<Tk+J.air+.9){ if(m.jf[J.id]!==undefined&&m.jf[J.id]<J.total*TAU){m.face-=J.total*TAU-m.jf[J.id];m.jf[J.id]=J.total*TAU;} pose=m.fallT>=Tk+J.air-.05&&t-m.fallT<1.6?'fall':'land'; m.faceT=PI;}
       else if(t>=Tk+J.air+.9&&t<Tk+J.air+1.6) m.faceT=0;
       if(!J.landed&&t>=J.Tk+J.air) teamLand(J,t);
@@ -1394,8 +1400,8 @@ function updateTeam(dt,t){
     if(fallen) pose='fall'; else if(ft>=1.6&&ft<2.1) pose='getup';
     if(fin) pose='final';
     m.pose=pose; m.air=air;
-    m.spinW=m.spinW||0; m.spinW+=((spinning?-13*(1-m.err*.35):0)-m.spinW)*Math.min(1,dt*(spinning?3:2.5)); m.face+=m.spinW*dt;
-    for(let q=m.twz.length-1;q>=0;q--){const w=m.twz[q],u=clamp((t-w.t0-m.lag)/.36,0,1),f=TAU*sm(u);m.face-=f-w.prev;w.prev=f;if(u>=1)m.twz.splice(q,1);}
+    m.spinW=m.spinW||0; m.spinW+=((spinning?-spinRate(m.spinPose)*(1-m.err*.35):0)-m.spinW)*Math.min(1,dt*(spinning?3:2.5)); m.face+=m.spinW*dt;
+    for(let q=m.twz.length-1;q>=0;q--){const w=m.twz[q],u=clamp((t-w.t0-m.lag)/TWZ_D,0,1),f=TAU*sm(u);m.face-=f-w.prev;w.prev=f;if(u>=1)m.twz.splice(q,1);}
     m.flare+=((m.twz.length||spinning||air?1:0)-m.flare)*Math.min(1,dt*4);
     if(!m.twz.length&&!air&&Math.abs(m.spinW)<3) m.face+=wrap((m.faceT||0)-m.face)*Math.min(1,dt*4);
     rigUpdate(dt,t-m.lag,m); cx+=m.x; cy+=m.y;
@@ -1424,7 +1430,7 @@ function teamLand(J,t){
 function teamNote(n,t,bad){
   const el=n.el, good=!bad&&n.res<=1;
   if(good){teamQ=Math.min(1,teamQ+(n.res===0?.04:.015)); teamMiss=0;
-    if(el.shape==='TTW') for(const m of TEAM) m.twz.push({t0:t,prev:0});
+    if(el.shape==='TTW') for(const m of TEAM) addTwz(m,t);
     if(el.shape==='TNH'&&Math.abs(n.b-Math.round(n.b))<1e-3&&(el.mh=(el.mh||0)+1)%2===0) for(const m of TEAM) m.faceT=m.faceT?0:PI;
     if(n.ch){for(const m of TEAM)m.accT=t; spray(sk.x,sk.y,26,4,'255,215,106'); fx.rings.push({x:sk.x,y:sk.y,l:0,big:true}); recEv('land',{x:sk.x,y:sk.y,clean:true,big:false});}
   }else{
