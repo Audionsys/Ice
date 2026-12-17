@@ -3037,5 +3037,9 @@ buildMenu(); requestAnimationFrame(frame);
 try{initAudio(); setTimeout(prepareAll,300); setTimeout(loadApplause,500);}catch(e){}
 load3D();
 </script>
+<script>
+// Anonyme Nutzungsstatistik (nur Zählimpuls „geöffnet“, keine Cookies/IP) – zählt nur auf *.audionsys.de
+(function () { try { if (/(^|\.)audionsys\.de$/.test(location.hostname)) fetch("https://audionsys.de/stats/hit.php?a=eiskuer&e=open", { mode: "cors", credentials: "omit", keepalive: true }).catch(function () {}); } catch (e) {} })();
+</script>
 </body>
 </html>
