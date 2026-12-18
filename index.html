@@ -1083,6 +1083,7 @@ function update(dt){
 
 // ---------- Drawing: skater (3D-Rig, von oben und von der Seite) ----------
 const COSTUMES={bees:{n:'Mini Ice Bees',v2:'#151515',v2s:'#f5c518',d1:'#1b1b1b',d2:'#f5c518',sk:['#ffe27a','#f5c518','#141414'],sp:'#fff6c8'},pink:{n:'Glitzer-Pink',d1:'#d81b60',d2:'#b0164f',sk:['#ff6fb5','#d0206a','#7b1fa2'],sp:'#ffffff'},royal:{n:'Royalblau',v2:'#1e3fa8',d1:'#1e3fa8',d2:'#0d2a7a',sk:['#5c7cf0','#1e3fa8','#0d1b52'],sp:'#ffffff'},ice:{n:'Eisblau',v2:'#3aa0f0',d1:'#1e88e5',d2:'#0d47a1',sk:['#bfe9ff','#4fc3f7','#1a237e'],sp:'#ffffff'},
+ neon:{n:'Neon-Sterne',v2:'#0d0d10',v2s:'#c0187e',d1:'#0d0d10',d2:'#c0187e',sk:['#2a2a33','#131317','#050507'],sp:'#e9d8ff',sleeve:'#0d0d10',neon:true},
  green:{n:'Grün',v2:'#1f8a50',d1:'#1d6a43',d2:'#c9ced6',sk:['#3a9a68','#1f6b45','#0f3d27'],sp:'#ffffff',long:true,sleeve:'#e6c49b',yoke:true,scr:'#1f6b45'}};
 let costume='bees'; try{costume=localStorage.getItem('eiskuer_costume')||'bees';}catch(e){} if(!COSTUMES[costume])costume='bees';
 const SKIN='#f2c4a2',LEG='#e9b896',HAIR='#5a321b',HAIR2='#3d2111',OUTL='rgba(50,15,45,.55)';
@@ -2322,6 +2323,55 @@ function v2HairSwing(mod,s){ if(!mod.v2sw) return; const D=mod.v2G, h=D.ix.Head,
     // nicht in den Kopf hinein schwingen
     n.subVectors(Tw,P[h]).normalize(); const inw=o.dot(n); if(inw<0) o.addScaledVector(n,-inw);
     S.U.uSwing.value.copy(o).multiplyScalar(S.amp); } }
+// ---------- Kostüm „Neon-Sterne“: asymmetrischer Body mit Sternen-Print (rechter Ärmel + rechte Schulter), Magenta-Schrägband, Flieder-Schwung, Strass ----------
+let NEONTEX=null;
+function neonTex(){ if(NEONTEX) return NEONTEX; const N=512, c=document.createElement('canvas'); c.width=c.height=N; const x=c.getContext('2d');
+  const bg=x.createLinearGradient(0,0,N,N); bg.addColorStop(0,'#13245e'); bg.addColorStop(.5,'#1d3a86'); bg.addColorStop(1,'#101d4f'); x.fillStyle=bg; x.fillRect(0,0,N,N);
+  let sd=11; const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  const wrap=(f)=>{ for(const dx of [-N,0,N]) for(const dy of [-N,0,N]){ x.save(); x.translate(dx,dy); f(); x.restore(); } };
+  for(let i=0;i<14;i++){ const cx=R()*N, cy=R()*N, r=60+R()*120, col=R()<.5?'rgba(80,140,255,.28)':'rgba(140,90,220,.22)'; wrap(()=>{ const g=x.createRadialGradient(cx,cy,0,cx,cy,r); g.addColorStop(0,col); g.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=g; x.fillRect(cx-r,cy-r,2*r,2*r); }); }
+  const star=(cx,cy,r,rot)=>{ x.beginPath(); for(let k=0;k<10;k++){ const a=rot+k*Math.PI/5-Math.PI/2, rr=k%2?r*.45:r; x.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr); } x.closePath(); };
+  const heart=(cx,cy,r,rot)=>{ x.save(); x.translate(cx,cy); x.rotate(rot); x.scale(r/16,r/16); x.beginPath(); x.moveTo(0,12); x.bezierCurveTo(-20,-2,-12,-18,0,-7); x.bezierCurveTo(12,-18,20,-2,0,12); x.closePath(); x.restore(); };
+  const neon=(path,col,lw)=>{ x.lineJoin='round'; x.shadowColor=col; x.shadowBlur=lw*3.5; x.strokeStyle=col; x.lineWidth=lw; path(); x.stroke(); x.shadowBlur=0; x.strokeStyle='rgba(255,255,255,.85)'; x.lineWidth=lw*.38; path(); x.stroke(); };
+  const COL=['#7fd6ff','#bfeaff','#5aa8ff','#ff5f7a','#ff8fcf','#ffffff'];
+  for(let i=0;i<34;i++){ const cx=R()*N, cy=R()*N, r=10+R()*R()*44, rot=(R()-.5)*.8, col=COL[Math.floor(R()*COL.length)], isH=R()<.32;
+    wrap(()=>{ if(!isH&&r>22){ x.fillStyle='rgba(20,30,90,.55)'; star(cx,cy,r,rot); x.fill(); } neon(()=>isH?heart(cx,cy,r*1.1,rot):star(cx,cy,r,rot),col,r>26?4:2.6); }); }
+  for(let i=0;i<70;i++){ const cx=R()*N, cy=R()*N, r=1+R()*4; wrap(()=>{ x.fillStyle='rgba(255,255,255,.9)'; x.shadowColor='#bfe6ff'; x.shadowBlur=6; x.beginPath(); x.moveTo(cx,cy-r*2); x.lineTo(cx+r*.4,cy); x.lineTo(cx,cy+r*2); x.lineTo(cx-r*.4,cy); x.closePath(); x.fill(); x.beginPath(); x.moveTo(cx-r*2,cy); x.lineTo(cx,cy+r*.4); x.lineTo(cx+r*2,cy); x.lineTo(cx,cy-r*.4); x.closePath(); x.fill(); x.shadowBlur=0; }); }
+  NEONTEX=new THREE.CanvasTexture(c); NEONTEX.colorSpace=THREE.SRGBColorSpace; NEONTEX.wrapS=NEONTEX.wrapT=THREE.RepeatWrapping; NEONTEX.anisotropy=4; return NEONTEX; }
+function neonU(D,k){ const P=n=>D.p0[D.ix[n]]?D.p0[D.ix[n]].clone():new THREE.Vector3(); const rA=P('RightArm'), lA=P('LeftArm');
+  return {uNeon:{value:0},uNeonK:{value:k},uPrint:{value:neonTex()},uShR:{value:rA},uHaR:{value:P('RightHand')},uShL:{value:lA},uHaL:{value:P('LeftHand')},
+    uTor:{value:new THREE.Vector4(P('Spine').y+.025,P('Neck').y-.005,.125,Math.sign(rA.x)||-1)}}; }
+const NEON_GLSL=`uniform float uNeon,uNeonK; uniform sampler2D uPrint; uniform vec3 uShR,uHaR,uShL,uHaL; uniform vec4 uTor;
+float nArm(vec3 p,vec3 a,vec3 b,out vec2 cy){ vec3 ab=b-a; float L=length(ab); vec3 d=ab/L; float t=dot(p-a,d); vec3 w=p-(a+d*clamp(t,0.,L)); vec3 e1=normalize(cross(d,vec3(0.,0.,1.))); vec3 e2=cross(d,e1);
+  cy=vec2(atan(dot(w,e2),dot(w,e1))*0.045,t); return (t>-0.03&&t<L*0.99&&length(w)<0.08)?1.0:0.0; }
+vec3 nPrint(vec2 uv,out vec3 em){ vec3 c=texture2D(uPrint,uv).rgb; float l=dot(c,vec3(0.3,0.59,0.11)); em=c*smoothstep(0.2,0.6,l)*0.5; return c; }
+vec3 neonCos(vec3 p,float k,inout float nMet,inout float nRo,inout vec3 nEm,out float cv){
+  vec3 BLK=vec3(0.007,0.007,0.009); cv=0.0; vec2 cy; vec3 em;
+  if(k>0.5){ cv=1.0; nRo=0.72; return vec3(0.008,0.008,0.01); }
+  if(k<-0.5){
+    if(nArm(p,uShR,uHaR,cy)>0.5){ cv=1.0; nRo=0.45; vec3 c=nPrint(cy/0.24,em); nEm+=em; return c; }
+    if(nArm(p,uShL,uHaL,cy)>0.5){ cv=1.0; nRo=0.62; return BLK; }
+    if(abs(p.x)>0.2||p.y<0.72) return BLK;
+    if(p.y>uTor.y-0.02-0.035*smoothstep(0.03,0.1,p.z)) return BLK;
+    if(p.y<uTor.x-0.02){ cv=1.0; nRo=0.62; return vec3(0.012,0.016,0.05); }
+  }
+  cv=1.0; nRo=0.62;
+  float u=p.x*uTor.w/uTor.z, h=(p.y-uTor.x)/(uTor.y-uTor.x), e=0.012;
+  float bc=0.88-0.3*(u+0.5), side=step(-0.62,u);
+  float inB=smoothstep(bc-0.065-e,bc-0.065,h)*(1.0-smoothstep(bc+0.065,bc+0.065+e,h))*side;
+  float abv=smoothstep(bc+0.065,bc+0.065+e,h)*side;
+  float s=clamp((0.82-h)/0.8,0.0,1.0), uc=mix(-0.78,0.42,s)+0.16*sin(3.1416*s), w=0.11*pow(max(sin(3.1416*min(s*1.03,1.0)),0.0),0.6)+0.004, du=u-uc;
+  float inS=(1.0-smoothstep(w-0.02,w,abs(du)))*step(0.02,h)*step(h,0.84)*(1.0-inB-abv);
+  float sp=0.0; for(int i=0;i<4;i++){ float off=i==0?-0.24:(0.08+0.13*float(i)); float rr=(du-off)*uTor.z; float f=fract(p.y/0.021+0.37*float(i))-0.5; sp=max(sp,1.0-smoothstep(0.0011,0.0021,length(vec2(rr,f*0.021)))); }
+  sp*=step(0.04,h)*step(h,bc-0.09)*step(abs(u),1.05)*(1.0-inS);
+  vec3 col=BLK; col=mix(col,vec3(0.52,0.38,0.75),inS); col=mix(col,vec3(0.53,0.01,0.21),inB);
+  vec3 pc=nPrint(p.xy/0.24,em); col=mix(col,pc,abv); nEm+=em*abv;
+  float m=max(inS,inB); nMet=0.55*m; nRo=mix(nRo,0.26,m);
+  col=mix(col,vec3(0.85),sp); nEm+=vec3(0.8,0.82,1.0)*sp*0.45; return col; }`;
+function neonPatch(sh,body){ sh.fragmentShader=NEON_GLSL+'\n'+sh.fragmentShader
+  .replace('#include <color_fragment>','#include <color_fragment>\n float nMet=0.0,nRo=-1.0; vec3 nEm=vec3(0.0); if(uNeon>0.5){ float cv; vec3 nc=neonCos(vBind,'+(body?'-1.0':'uNeonK')+',nMet,nRo,nEm,cv); diffuseColor.rgb=mix(diffuseColor.rgb,nc,cv); if(cv<0.5) nRo=-1.0; }')
+  .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n if(nRo>=0.0){ metalnessFactor=nMet; roughnessFactor=nRo; }')
+  .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=nEm;'); }
 function v2Mesh(mod,mirror,D){ D=D||V2G; const mat=D.mat.clone(); mod.v2=true; mod.v2G=D;
   const U={uMask:{value:D.mask||null},uMaskOn:{value:D.mask?1:0},uSkinN:{value:new THREE.Color(1,1,1)},uSkin0:{value:(D.skin0||new THREE.Color(1,1,1)).clone()},uEye:{value:new THREE.Color('#5b3a22')},uIris0:{value:D.iris0||.3},uLip:{value:new THREE.Color(1,1,1)},uLip0:{value:(D.lip0||new THREE.Color(1,1,1)).clone()},uSuit:{value:new THREE.Color('#ffffff')},uNeck:{value:D.boy?-9:D.neckY},uBoot:{value:D.ankY+.07},uScalp:{value:new THREE.Color('#5a3420')},uScalpOn:{value:0},uHd:{value:new THREE.Vector4(D.head.hy,D.head.fz,D.head.bz,D.head.cx)}};
   mat.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U);
@@ -2340,6 +2390,7 @@ function v2Mesh(mod,mirror,D){ D=D||V2G; const mat=D.mat.clone(); mod.v2=true; m
       // Kopfhaut unter der Frisur in Haarfarbe (vorn ab Haaransatz, hinten bis zum Nacken)
       float tb=clamp((uHd.y-vBind.z)/max(uHd.y-uHd.z,0.01),0.0,1.0); float lim=uHd.x+0.012-0.115*tb*tb-0.02*smoothstep(0.03,0.07,abs(vBind.x-uHd.w));
       diffuseColor.rgb=mix(diffuseColor.rgb,uScalp*(0.8+0.25*fract(sin(dot(floor(vBind.xz*900.0),vec2(12.9,78.2)))*43758.5)),uScalpOn*smoothstep(lim-0.004,lim+0.004,vBind.y)*step(uNeck,vBind.y)); }`); };
+  Object.assign(U,neonU(D,-1)); { const ob=mat.onBeforeCompile; mat.onBeforeCompile=sh=>{ ob(sh); neonPatch(sh,true); }; }
   if(mirror){mat.transparent=true;mat.opacity=.2;mat.depthWrite=false;}
   const bones=D.p0.map(()=>{const b=new THREE.Bone(); b.matrixAutoUpdate=false; b.matrixWorldAutoUpdate=false; return b;});
   const skel=new THREE.Skeleton(bones,bones.map(()=>new THREE.Matrix4()));
@@ -2351,11 +2402,11 @@ function v2Mesh(mod,mirror,D){ D=D||V2G; const mat=D.mat.clone(); mod.v2=true; m
     const hair=new THREE.SkinnedMesh(D.hairG,hm); hair.bindMode='detached'; hair.bind(skel,new THREE.Matrix4()); hair.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e4); hair.frustumCulled=false; hair.castShadow=!mirror; mod.grp.add(hair); mod.v2hair=hair; }
   if(D.parts&&D.parts.length){ boot.visible=false; U.uBoot.value=-9; mod.v2parts=[]; const LKm=mod.look||{}, hst=D.boy?'pony':v2HairStyle(LKm); if(!D.boy) v2HairNeed(hst); const hairP=(!D.boy&&hst!=='pony'&&Array.isArray(V2HAIR[hst]))?V2HAIR[hst]:null;
     const plist=hairP?D.parts.filter(p=>!/haar|hair/i.test(p.name)).concat(hairP):D.parts;
-    for(const p of plist){ const pm=p.mat.clone(); if(/haar|hair/i.test(p.name)){ const HU=v2HairMat(pm,p.g,D,mod); mod.v2hairU=HU; } if(/kufe|stahl/i.test(pm.name||'')){ pm.color.set('#d9dde3'); pm.metalness=.3; pm.roughness=.25; } if(/outfit/i.test(p.name)){ pm.roughness=.78; pm.metalness=0; pm.roughnessMap=null; pm.metalnessMap=null; } if(/outfit|mieder|rock/i.test(p.name)){ const CU={uMain:{value:new THREE.Color('#1e3fa8')},uSpk:{value:new THREE.Color('#ffffff')}}; (mod.v2cos=mod.v2cos||[]).push(CU);
+    for(const p of plist){ const pm=p.mat.clone(); if(/haar|hair/i.test(p.name)){ const HU=v2HairMat(pm,p.g,D,mod); mod.v2hairU=HU; } if(/kufe|stahl/i.test(pm.name||'')){ pm.color.set('#d9dde3'); pm.metalness=.3; pm.roughness=.25; } if(/outfit/i.test(p.name)){ pm.roughness=.78; pm.metalness=0; pm.roughnessMap=null; pm.metalnessMap=null; } if(/outfit|mieder|rock/i.test(p.name)){ const CU=Object.assign({uMain:{value:new THREE.Color('#1e3fa8')},uSpk:{value:new THREE.Color('#ffffff')}},neonU(D,/rock/i.test(p.name)?1:0)); (mod.v2cos=mod.v2cos||[]).push(CU);
         pm.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,CU); sh.fragmentShader='uniform vec3 uMain,uSpk;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
           { vec3 c=diffuseColor.rgb; float lum=dot(c,vec3(0.3,0.59,0.11)); float bl=smoothstep(0.015,0.06,c.b-max(c.r,c.g));
             float spk=smoothstep(0.35,0.7,min(c.r,min(c.g,c.b)))*(1.0-bl*0.5);
-            vec3 r=mix(c,uMain*clamp(lum/0.045,0.25,2.4),bl); r=mix(r,uSpk*clamp(lum*1.15,0.0,1.4),spk); diffuseColor.rgb=r; }`); }; pm.customProgramCacheKey=()=>'v2cos'; } if(mirror){pm.transparent=true;pm.opacity=.2;pm.depthWrite=false;}
+            vec3 r=mix(c,uMain*clamp(lum/0.045,0.25,2.4),bl); r=mix(r,uSpk*clamp(lum*1.15,0.0,1.4),spk); diffuseColor.rgb=r; }`); sh.vertexShader='varying vec3 vBind;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBind=position;'); sh.fragmentShader='varying vec3 vBind;\n'+sh.fragmentShader; neonPatch(sh,false); }; pm.customProgramCacheKey=()=>'v2cos2'; } if(mirror){pm.transparent=true;pm.opacity=.2;pm.depthWrite=false;}
       const pme=new THREE.SkinnedMesh(p.g,pm); pme.bindMode='detached'; pme.bind(skel,new THREE.Matrix4()); pme.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e4); pme.frustumCulled=false; pme.castShadow=!mirror; mod.grp.add(pme); mod.v2parts.push(pme); } }
   mod.v2Mat=mat; makeSoftSkirt(mod,mirror); }
 function v2Blades(mod,mirror,s,hb){ if(mod.v2bl&&Math.abs(mod.v2bl.hb-hb)<.002) return; const D=mod.v2G;
@@ -2416,7 +2467,7 @@ function poseV2(m,mod,J,sc,mirror){ const D=mod.v2G, n=D.n, Dl=mod.v2D, P=mod.v2
 }
 function v2Colors(mod,LK,CO){ const U=mod.v2U, D=mod.v2G, av=LK&&(LK.avatar||LK.varied);
   if(U.uMask){ U.uMaskOn.value=(av&&D.mask)?1:0; if(av){ U.uSkinN.value.set(LK.skin); U.uEye.value.set(LK.eye||'#5b3a22'); U.uLip.value.set(LK.lips||'#d98390'); } }
-  if(mod.v2hairU){ if(av&&LK.hair){ mod.v2hairU.uHair.value.set(LK.hair); mod.v2hairU.uHairOn.value=1; } else mod.v2hairU.uHairOn.value=0; } if(mod.v2cos) for(const CU of mod.v2cos){ CU.uMain.value.set(CO.v2||CO.d1||'#1e3fa8'); CU.uSpk.value.set(CO.v2s||'#ffffff'); } if(!mod.v2G.boy) mod.v2U.uSuit.value.set(CO.d1||'#ffffff'); if(mod.v2hair&&LK.hair) mod.v2hair.material.color.set(LK.hair); if(!mod.v2G.boy){ if(av&&LK.hair) mod.v2U.uScalp.value.set(LK.hair).multiplyScalar(.8); else mod.v2U.uScalp.value.copy(mod.v2G.hair0||mod.v2U.uScalp.value).multiplyScalar(.8); mod.v2U.uScalpOn.value=1; } }
+  if(mod.v2hairU){ if(av&&LK.hair){ mod.v2hairU.uHair.value.set(LK.hair); mod.v2hairU.uHairOn.value=1; } else mod.v2hairU.uHairOn.value=0; } const neo=CO.neon&&!D.boy?1:0; if(U.uNeon) U.uNeon.value=neo; if(mod.v2cos) for(const CU of mod.v2cos){ CU.uMain.value.set(CO.v2||CO.d1||'#1e3fa8'); CU.uSpk.value.set(CO.v2s||'#ffffff'); if(CU.uNeon) CU.uNeon.value=neo; } if(!mod.v2G.boy) mod.v2U.uSuit.value.set(CO.d1||'#ffffff'); if(mod.v2hair&&LK.hair) mod.v2hair.material.color.set(LK.hair); if(!mod.v2G.boy){ if(av&&LK.hair) mod.v2U.uScalp.value.set(LK.hair).multiplyScalar(.8); else mod.v2U.uScalp.value.copy(mod.v2G.hair0||mod.v2U.uScalp.value).multiplyScalar(.8); mod.v2U.uScalpOn.value=1; } }
 
 // ---------- Modellierter Kopf + Haarschale ----------
 let HEADGEO=null, HAIRGEO=null;
