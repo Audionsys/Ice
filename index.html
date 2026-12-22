@@ -2854,8 +2854,10 @@ const VS={T:0,s:0,last:0,buf:[]};
 function vsyncT(now){ const V=VS; if(!V.last){V.last=now;V.s=now;return now;} const d=now-V.last; V.last=now;
   if(d<=0||d>100){ V.s=now; return now; }
   if(!V.T){ V.buf.push(d); if(V.buf.length<30){ V.s=now; return now; } const b=[...V.buf].sort((a,c)=>a-c); V.T=b[15]; if(V.T<4||V.T>40) {V.T=0;V.buf=[];V.s=now;return now;} V.s=now; return now; }
-  const k=Math.max(1,Math.round(d/V.T)); if(Math.abs(d/k-V.T)<V.T*.25) V.T+=(d/k-V.T)*.02;
-  V.s+=k*V.T; const e=now-V.s; if(Math.abs(e)>V.T*1.5) V.s=now; else V.s+=e*.04; VS.jit=(VS.jit||0)*.98+Math.abs(e)*.02; return V.s; }
+  // Pro Bild genau einen Takt weiter. Der Zeitstempel selbst darf um einen halben Takt springen (iPad mit 120-Hz-Display meldet 25 ms / 8 ms,
+  // zeigt die Bilder aber gleichmäßig) – erst wenn wirklich mehr als 1,6 Takte fehlen, wurde ein Bild ausgelassen und wird nachgeholt.
+  if(Math.abs(d-V.T)<V.T*.2) V.T+=(d-V.T)*.02;
+  V.s+=V.T; let e=now-V.s; if(e>V.T*1.6){ V.s+=Math.floor(e/V.T)*V.T; e=now-V.s; VS.skip=(VS.skip||0)+1; } else if(e<-V.T*1.6){ V.s=now; e=0; } V.s+=e*.04; VS.jit=(VS.jit||0)*.98+Math.abs(e)*.02; return V.s; }
 function frame(now){
   requestAnimationFrame(frame); FRAME_T=vsyncT(now)/1000; if(FPSM) fpsTick(now);
   const dt=Math.min(.05,(now-(lastT||now))/1000); lastT=now;
