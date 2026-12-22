@@ -1083,6 +1083,7 @@ function update(dt){
 
 // ---------- Drawing: skater (3D-Rig, von oben und von der Seite) ----------
 const COSTUMES={bees:{n:'Mini Ice Bees',v2:'#151515',v2s:'#f5c518',d1:'#1b1b1b',d2:'#f5c518',sk:['#ffe27a','#f5c518','#141414'],sp:'#fff6c8'},pink:{n:'Glitzer-Pink',d1:'#d81b60',d2:'#b0164f',sk:['#ff6fb5','#d0206a','#7b1fa2'],sp:'#ffffff'},royal:{n:'Royalblau',v2:'#1e3fa8',d1:'#1e3fa8',d2:'#0d2a7a',sk:['#5c7cf0','#1e3fa8','#0d1b52'],sp:'#ffffff'},ice:{n:'Eisblau',v2:'#3aa0f0',d1:'#1e88e5',d2:'#0d47a1',sk:['#bfe9ff','#4fc3f7','#1a237e'],sp:'#ffffff'},
+ xmas:{n:'Ugly Christmas',v2:'#c8102e',v2s:'#f4efe2',d1:'#c8102e',d2:'#13703a',sk:['#e0304a','#c8102e','#7a0a1c'],sp:'#ffffff',sleeve:'#c8102e',xmas:true},
  neon:{n:'Neon-Sterne',v2:'#0d0d10',v2s:'#c0187e',d1:'#0d0d10',d2:'#c0187e',sk:['#2a2a33','#131317','#050507'],sp:'#e9d8ff',sleeve:'#0d0d10',neon:true},
  green:{n:'Grün',v2:'#1f8a50',d1:'#1d6a43',d2:'#c9ced6',sk:['#3a9a68','#1f6b45','#0f3d27'],sp:'#ffffff',long:true,sleeve:'#e6c49b',yoke:true,scr:'#1f6b45'}};
 let costume='bees'; try{costume=localStorage.getItem('eiskuer_costume')||'bees';}catch(e){} if(!COSTUMES[costume])costume='bees';
@@ -2333,6 +2334,42 @@ function v2HairSwing(mod,s){ if(!mod.v2sw) return; const D=mod.v2G, h=D.ix.Head,
     // nicht in den Kopf hinein schwingen
     n.subVectors(Tw,P[h]).normalize(); const inw=o.dot(n); if(inw<0) o.addScaledVector(n,-inw);
     S.U.uSwing.value.copy(o).multiplyScalar(S.amp); } }
+// ---------- Kostüm „Ugly Christmas“: Strickpulli (Rentiere, Tannen, Schneeflocken, Zickzack) + roter Rock mit Plüschsaum + Weihnachtsmütze ----------
+let XMASTEX=null;
+function xmasTex(){ if(XMASTEX) return XMASTEX; const C=32,S=16,N=C*S, c=document.createElement('canvas'); c.width=c.height=N; const x=c.getContext('2d');
+  const R='#c8102e',G='#13703a',W='#f4efe2',Y='#f2c230',B='#6b3a1e', grid=[...Array(C)].map(()=>Array(C).fill(R));
+  const put=(r,cc,col)=>{ grid[r][((cc%C)+C)%C]=col; };
+  const spr=(rows,r0,c0,map)=>rows.forEach((row,i)=>[...row].forEach((ch,j)=>{ if(map[ch]) put(r0+i,c0+j,map[ch]); }));
+  for(let cc=0;cc<C;cc+=2) put(1,cc,W);
+  for(let cc=0;cc<C;cc++){ const k=cc%4; if(k===0) put(3,cc,G); if(k===1||k===3) put(4,cc,G); if(k===2) put(5,cc,G); }
+  const deer=['........X.X.','........XXX.','.........XXX','.XXXXXXXXX..','XXXXXXXXXX..','.XXXXXXXX...','.X.X...X.X..','.X.X...X.X..'];
+  spr(deer,7,2,{X:W}); spr(deer,7,18,{X:W});
+  for(let cc=0;cc<C;cc++){ put(17,cc,(cc%2)?W:G); put(18,cc,W); put(28,cc,W); }
+  for(let r=19;r<28;r++) for(let cc=0;cc<C;cc++) put(r,cc,W);
+  const tree=['....Y....','....G....','...GGG...','..GGGGG..','...GGG...','..GGGGG..','.GGGGGGG.','....T....','....T....'];
+  const flake=['X..X..X','.X.X.X.','..XXX..','XXXXXXX','..XXX..','.X.X.X.','X..X..X'];
+  spr(tree,19,1,{Y:Y,G:G,T:B}); spr(tree,19,17,{Y:Y,G:G,T:B}); spr(flake,20,10,{X:R}); spr(flake,20,26,{X:R});
+  for(let cc=0;cc<C;cc++){ put(30,cc,((cc+30)%3===0)?W:G); }
+  // Strickmaschen zeichnen
+  const shade=(hex,f)=>{ const n=parseInt(hex.slice(1),16); const r=Math.min(255,(n>>16&255)*f|0),g=Math.min(255,(n>>8&255)*f|0),b=Math.min(255,(n&255)*f|0); return `rgb(${r},${g},${b})`; };
+  for(let r=0;r<C;r++) for(let cc=0;cc<C;cc++){ const col=grid[r][cc], X0=cc*S, Y0=r*S; x.fillStyle=shade(col,.55); x.fillRect(X0,Y0,S,S);
+    for(const sd of [-1,1]){ x.save(); x.translate(X0+S/2+sd*S*.22,Y0+S*.5); x.rotate(sd*.42); const g=x.createLinearGradient(0,-S*.55,0,S*.55); g.addColorStop(0,shade(col,1.15)); g.addColorStop(.6,shade(col,.95)); g.addColorStop(1,shade(col,.7)); x.fillStyle=g; x.beginPath(); x.ellipse(0,0,S*.24,S*.56,0,0,Math.PI*2); x.fill(); x.restore(); } }
+  XMASTEX=new THREE.CanvasTexture(c); XMASTEX.colorSpace=THREE.SRGBColorSpace; XMASTEX.wrapS=XMASTEX.wrapT=THREE.RepeatWrapping; XMASTEX.anisotropy=4; return XMASTEX; }
+// Weihnachtsmütze als Geometrie im Ruhe-Raum der Figur, 100 % am Kopf-Knochen
+function xmasHat(D){ const h=D.ix.Head, P=D.g.attributes.position; let top=-9,cx=0,cz=0,n=0,rr=0;
+  for(let i=0;i<P.count;i++) top=Math.max(top,P.getY(i));
+  for(let i=0;i<P.count;i++){ const y=P.getY(i); if(y>top-.07){ cx+=P.getX(i); cz+=P.getZ(i); n++; } } cx/=n||1; cz/=n||1;
+  for(let i=0;i<P.count;i++){ const y=P.getY(i); if(y>top-.075&&y<top-.055) rr=Math.max(rr,Math.hypot(P.getX(i)-cx,P.getZ(i)-cz)); }
+  const R=Math.max(.08,rr)+.012, by=top-.075, col=[], pos=[], add=(g,c)=>{ g=g.toNonIndexed(); const a=g.attributes.position; for(let i=0;i<a.count;i++){ pos.push(a.getX(i),a.getY(i),a.getZ(i)); col.push(c.r,c.g,c.b); } };
+  const red=new THREE.Color('#c8102e'), wht=new THREE.Color('#f6f3ec');
+  const HH=.3, cone=new THREE.CylinderGeometry(.008,R*.98,HH,18,12,true); cone.translate(0,HH/2,0); const cp=cone.attributes.position;
+  for(let i=0;i<cp.count;i++){ const y=cp.getY(i), t=y/HH; cp.setZ(i,cp.getZ(i)-.17*t*t*t); cp.setY(i,y-.1*Math.pow(t,4)); } add(cone,red);
+  const brim=new THREE.TorusGeometry(R,.022,10,28); brim.rotateX(Math.PI/2); brim.scale(1,1.3,1); add(brim,wht);
+  const pom=new THREE.IcosahedronGeometry(.034,2); pom.translate(0,HH-.1,-.17); add(pom,wht);
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  g.rotateX(-.28); g.translate(cx,by,cz-.006); g.computeVertexNormals();
+  const cnt=g.attributes.position.count, si=new Uint16Array(cnt*4), sw=new Float32Array(cnt*4); for(let i=0;i<cnt;i++){ si[i*4]=h; sw[i*4]=1; }
+  g.setAttribute('skinIndex',new THREE.BufferAttribute(si,4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4)); return g; }
 // ---------- Kostüm „Neon-Sterne“: asymmetrischer Body mit Sternen-Print (rechter Ärmel + rechte Schulter), Magenta-Schrägband, Flieder-Schwung, Strass ----------
 let NEONTEX=null;
 function neonTex(){ if(NEONTEX) return NEONTEX; const N=512, c=document.createElement('canvas'); c.width=c.height=N; const x=c.getContext('2d');
@@ -2349,13 +2386,23 @@ function neonTex(){ if(NEONTEX) return NEONTEX; const N=512, c=document.createEl
   for(let i=0;i<70;i++){ const cx=R()*N, cy=R()*N, r=1+R()*4; wrap(()=>{ x.fillStyle='rgba(255,255,255,.9)'; x.shadowColor='#bfe6ff'; x.shadowBlur=6; x.beginPath(); x.moveTo(cx,cy-r*2); x.lineTo(cx+r*.4,cy); x.lineTo(cx,cy+r*2); x.lineTo(cx-r*.4,cy); x.closePath(); x.fill(); x.beginPath(); x.moveTo(cx-r*2,cy); x.lineTo(cx,cy+r*.4); x.lineTo(cx+r*2,cy); x.lineTo(cx,cy-r*.4); x.closePath(); x.fill(); x.shadowBlur=0; }); }
   NEONTEX=new THREE.CanvasTexture(c); NEONTEX.colorSpace=THREE.SRGBColorSpace; NEONTEX.wrapS=NEONTEX.wrapT=THREE.RepeatWrapping; NEONTEX.anisotropy=4; return NEONTEX; }
 function neonU(D,k){ const P=n=>D.p0[D.ix[n]]?D.p0[D.ix[n]].clone():new THREE.Vector3(); const rA=P('RightArm'), lA=P('LeftArm');
-  return {uNeon:{value:0},uNeonK:{value:k},uPrint:{value:neonTex()},uShR:{value:rA},uHaR:{value:P('RightHand')},uShL:{value:lA},uHaL:{value:P('LeftHand')},
+  return {uNeon:{value:0},uNeonK:{value:k},uPrint:{value:neonTex()},uKnit:{value:xmasTex()},uHem:{value:-9},uShR:{value:rA},uHaR:{value:P('RightHand')},uShL:{value:lA},uHaL:{value:P('LeftHand')},
     uTor:{value:new THREE.Vector4(P('Spine').y+.025,P('Neck').y-.005,.125,Math.sign(rA.x)||-1)}}; }
-const NEON_GLSL=`uniform float uNeon,uNeonK; uniform sampler2D uPrint; uniform vec3 uShR,uHaR,uShL,uHaL; uniform vec4 uTor;
+const NEON_GLSL=`uniform float uNeon,uNeonK,uHem; uniform sampler2D uPrint,uKnit; uniform vec3 uShR,uHaR,uShL,uHaL; uniform vec4 uTor;
 float nArm(vec3 p,vec3 a,vec3 b,out vec2 cy){ vec3 ab=b-a; float L=length(ab); vec3 d=ab/L; float t=dot(p-a,d); vec3 w=p-(a+d*clamp(t,0.,L)); vec3 e1=normalize(cross(d,vec3(0.,0.,1.))); vec3 e2=cross(d,e1);
   cy=vec2(atan(dot(w,e2),dot(w,e1))*0.045,t); return (t>-0.03&&t<L*0.99&&length(w)<0.08)?1.0:0.0; }
 vec3 nPrint(vec2 uv,out vec3 em){ vec3 c=texture2D(uPrint,uv).rgb; float l=dot(c,vec3(0.3,0.59,0.11)); em=c*smoothstep(0.2,0.6,l)*0.5; return c; }
+vec3 knit(vec2 uv){ return texture2D(uKnit,uv).rgb; }
+vec3 xmasCos(vec3 p,float k,inout float nMet,inout float nRo,out float cv){
+  cv=0.0; vec2 cy; nMet=0.0;
+  if(k>0.5){ cv=1.0; nRo=0.8; return vec3(0.55,0.01,0.03); }
+  if(nArm(p,uShR,uHaR,cy)>0.5||nArm(p,uShL,uHaL,cy)>0.5){ cv=1.0; nRo=0.95; return knit(vec2(cy.x,-cy.y)/0.3); }
+  if(k<-0.5){ if(abs(p.x)>0.2||p.y<0.72) return vec3(0.0); if(p.y>uTor.y-0.01-0.03*smoothstep(0.03,0.1,p.z)) return vec3(0.0); }
+  cv=1.0; nRo=0.95;
+  if(p.y<uTor.x-0.03){ nRo=0.7; return vec3(0.012,0.06,0.025); }
+  return knit(vec2(p.x,p.y-uTor.x)/0.3); }
 vec3 neonCos(vec3 p,float k,inout float nMet,inout float nRo,inout vec3 nEm,out float cv){
+  if(uNeon>1.5) return xmasCos(p,k,nMet,nRo,cv);
   vec3 BLK=vec3(0.007,0.007,0.009); cv=0.0; vec2 cy; vec3 em;
   if(k>0.5){ cv=1.0; nRo=0.72; return vec3(0.008,0.008,0.01); }
   if(k<-0.5){
@@ -2412,12 +2459,14 @@ function v2Mesh(mod,mirror,D){ D=D||V2G; const mat=D.mat.clone(); mod.v2=true; m
     const hair=new THREE.SkinnedMesh(D.hairG,hm); hair.bindMode='detached'; hair.bind(skel,new THREE.Matrix4()); hair.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e4); hair.frustumCulled=false; hair.castShadow=!mirror; mod.grp.add(hair); mod.v2hair=hair; }
   if(D.parts&&D.parts.length){ boot.visible=false; U.uBoot.value=-9; mod.v2parts=[]; const LKm=mod.look||{}, hst=D.boy?'pony':v2HairStyle(LKm); if(!D.boy) v2HairNeed(hst); const hairP=(!D.boy&&hst!=='pony'&&Array.isArray(V2HAIR[hst]))?V2HAIR[hst]:null;
     const plist=hairP?D.parts.filter(p=>!/haar|hair/i.test(p.name)).concat(hairP):D.parts;
-    for(const p of plist){ const pm=p.mat.clone(); if(/haar|hair/i.test(p.name)){ const HU=v2HairMat(pm,p.g,D,mod); mod.v2hairU=HU; } if(/kufe|stahl/i.test(pm.name||'')){ pm.color.set('#d9dde3'); pm.metalness=.3; pm.roughness=.25; } if(/outfit/i.test(p.name)){ pm.roughness=.78; pm.metalness=0; pm.roughnessMap=null; pm.metalnessMap=null; } if(/outfit|mieder|rock/i.test(p.name)){ const CU=Object.assign({uMain:{value:new THREE.Color('#1e3fa8')},uSpk:{value:new THREE.Color('#ffffff')}},neonU(D,/rock/i.test(p.name)?1:0)); (mod.v2cos=mod.v2cos||[]).push(CU);
+    for(const p of plist){ const pm=p.mat.clone(); if(/haar|hair/i.test(p.name)){ const HU=v2HairMat(pm,p.g,D,mod); mod.v2hairU=HU; } if(/kufe|stahl/i.test(pm.name||'')){ pm.color.set('#d9dde3'); pm.metalness=.3; pm.roughness=.25; } if(/outfit/i.test(p.name)){ pm.roughness=.78; pm.metalness=0; pm.roughnessMap=null; pm.metalnessMap=null; } if(/outfit|mieder|rock/i.test(p.name)){ const CU=Object.assign({uMain:{value:new THREE.Color('#1e3fa8')},uSpk:{value:new THREE.Color('#ffffff')}},neonU(D,/rock/i.test(p.name)?1:0)); if(/rock/i.test(p.name)){ p.g.computeBoundingBox(); CU.uHem.value=p.g.boundingBox.min.y+.035; } (mod.v2cos=mod.v2cos||[]).push(CU);
         pm.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,CU); sh.fragmentShader='uniform vec3 uMain,uSpk;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
           { vec3 c=diffuseColor.rgb; float lum=dot(c,vec3(0.3,0.59,0.11)); float bl=smoothstep(0.015,0.06,c.b-max(c.r,c.g));
             float spk=smoothstep(0.35,0.7,min(c.r,min(c.g,c.b)))*(1.0-bl*0.5);
             vec3 r=mix(c,uMain*clamp(lum/0.045,0.25,2.4),bl); r=mix(r,uSpk*clamp(lum*1.15,0.0,1.4),spk); diffuseColor.rgb=r; }`); sh.vertexShader='varying vec3 vBind;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBind=position;'); sh.fragmentShader='varying vec3 vBind;\n'+sh.fragmentShader; neonPatch(sh,false); }; pm.customProgramCacheKey=()=>'v2cos2'; } if(mirror){pm.transparent=true;pm.opacity=.2;pm.depthWrite=false;}
       const pme=new THREE.SkinnedMesh(p.g,pm); pme.bindMode='detached'; pme.bind(skel,new THREE.Matrix4()); pme.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e4); pme.frustumCulled=false; pme.castShadow=!mirror; mod.grp.add(pme); mod.v2parts.push(pme); } }
+  { D.hatG=D.hatG||xmasHat(D); const hmat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92}); if(mirror){hmat.transparent=true;hmat.opacity=.2;hmat.depthWrite=false;}
+    const hat=new THREE.SkinnedMesh(D.hatG,hmat); hat.bindMode='detached'; hat.bind(skel,new THREE.Matrix4()); hat.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e4); hat.frustumCulled=false; hat.castShadow=!mirror; hat.visible=false; mod.grp.add(hat); mod.v2hat=hat; }
   mod.v2Mat=mat; makeSoftSkirt(mod,mirror); }
 function v2Blades(mod,mirror,s,hb){ if(mod.v2bl&&Math.abs(mod.v2bl.hb-hb)<.002) return; const D=mod.v2G;
   if(D.parts&&D.parts.length){ if(!mod.v2bl) mod.v2bl={me:new THREE.Object3D(),hb}; return; }
@@ -2477,7 +2526,7 @@ function poseV2(m,mod,J,sc,mirror){ const D=mod.v2G, n=D.n, Dl=mod.v2D, P=mod.v2
 }
 function v2Colors(mod,LK,CO){ const U=mod.v2U, D=mod.v2G, av=LK&&(LK.avatar||LK.varied);
   if(U.uMask){ U.uMaskOn.value=(av&&D.mask)?1:0; if(av){ U.uSkinN.value.set(LK.skin); U.uEye.value.set(LK.eye||'#5b3a22'); U.uLip.value.set(LK.lips||'#d98390'); } }
-  if(mod.v2hairU){ if(av&&LK.hair){ mod.v2hairU.uHair.value.set(LK.hair); mod.v2hairU.uHairOn.value=1; } else mod.v2hairU.uHairOn.value=0; } const neo=CO.neon&&!D.boy?1:0; if(U.uNeon) U.uNeon.value=neo; if(mod.v2cos) for(const CU of mod.v2cos){ CU.uMain.value.set(CO.v2||CO.d1||'#1e3fa8'); CU.uSpk.value.set(CO.v2s||'#ffffff'); if(CU.uNeon) CU.uNeon.value=neo; } if(!mod.v2G.boy) mod.v2U.uSuit.value.set(CO.d1||'#ffffff'); if(mod.v2hair&&LK.hair) mod.v2hair.material.color.set(LK.hair); if(!mod.v2G.boy){ if(av&&LK.hair) mod.v2U.uScalp.value.set(LK.hair).multiplyScalar(.8); else mod.v2U.uScalp.value.copy(mod.v2G.hair0||mod.v2U.uScalp.value).multiplyScalar(.8); mod.v2U.uScalpOn.value=1; } }
+  if(mod.v2hairU){ if(av&&LK.hair){ mod.v2hairU.uHair.value.set(LK.hair); mod.v2hairU.uHairOn.value=1; } else mod.v2hairU.uHairOn.value=0; } const neo=CO.xmas?2:(CO.neon&&!D.boy?1:0); if(mod.v2hat) mod.v2hat.visible=!!CO.xmas; if(U.uNeon) U.uNeon.value=neo; if(mod.v2cos) for(const CU of mod.v2cos){ CU.uMain.value.set(CO.v2||CO.d1||'#1e3fa8'); CU.uSpk.value.set(CO.v2s||'#ffffff'); if(CU.uNeon) CU.uNeon.value=neo; } if(!mod.v2G.boy) mod.v2U.uSuit.value.set(CO.d1||'#ffffff'); if(mod.v2hair&&LK.hair) mod.v2hair.material.color.set(LK.hair); if(!mod.v2G.boy){ if(av&&LK.hair) mod.v2U.uScalp.value.set(LK.hair).multiplyScalar(.8); else mod.v2U.uScalp.value.copy(mod.v2G.hair0||mod.v2U.uScalp.value).multiplyScalar(.8); mod.v2U.uScalpOn.value=1; } }
 
 // ---------- Modellierter Kopf + Haarschale ----------
 let HEADGEO=null, HAIRGEO=null;
