@@ -1097,17 +1097,18 @@ const AV_OPT={
   eye:['#5b3a22','#2f6fb5','#4a8a5a','#7f8f9e','#a0702e','#222222'],
   lips:['#d98390','#c75b6a','#e9a0b0','#b0525a','#c98a7a'],
   scr:['#ff7ab8','#f5c518','#1f6b45','#2563eb','#ffffff','#8a2be2','#e11d48'],
+  boot:['#ffffff','#f7c6d9','#ff5fa2','#e11d48','#7b5cff','#2563eb','#35c9c0','#f5c518','#16161c'],
   h:[.9,.95,1.0,1.04,1.08], hN:['klein','zierlich','mittel','groß','sehr groß']};
-const AV_KEYS=['skin','hair','style','eye','lips','frk','blush','glass','scr','h'];
-let AV={skin:1,hair:1,style:0,eye:0,lips:0,frk:0,blush:1,glass:0,scr:0,h:2};
+const AV_KEYS=['skin','hair','style','eye','lips','frk','blush','glass','scr','h','boot'];
+let AV={skin:1,hair:1,style:0,eye:0,lips:0,frk:0,blush:1,glass:0,scr:0,h:2,boot:0};
 function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g2=n>>8&255,b=n&255;const k=1+f;r=clamp(Math.round(r*k),0,255);g2=clamp(Math.round(g2*k),0,255);b=clamp(Math.round(b*k),0,255);return '#'+((1<<24)|(r<<16)|(g2<<8)|b).toString(16).slice(1);}
 function avCode(){return 'EK1-'+AV_KEYS.map(k=>AV[k].toString(36)).join('').toUpperCase();}
-function avParse(code){const m=String(code||'').trim().toUpperCase().match(/^EK1-([0-9A-Z]{10})$/);if(!m)return null;const o={};
-  const max={skin:AV_OPT.skin.length,hair:AV_OPT.hair.length,style:6,eye:AV_OPT.eye.length,lips:AV_OPT.lips.length,frk:2,blush:2,glass:2,scr:AV_OPT.scr.length,h:AV_OPT.h.length};
-  for(let i=0;i<10;i++){const v=parseInt(m[1][i],36),k=AV_KEYS[i];if(!(v>=0&&v<max[k]))return null;o[k]=v;}return o;}
+function avParse(code){const m=String(code||'').trim().toUpperCase().match(/^EK1-([0-9A-Z]{10,11})$/);if(!m)return null;const o={};
+  const max={skin:AV_OPT.skin.length,hair:AV_OPT.hair.length,style:6,eye:AV_OPT.eye.length,lips:AV_OPT.lips.length,frk:2,blush:2,glass:2,scr:AV_OPT.scr.length,h:AV_OPT.h.length,boot:AV_OPT.boot.length};
+  for(let i=0;i<AV_KEYS.length;i++){const v=i<m[1].length?parseInt(m[1][i],36):0,k=AV_KEYS[i];if(!(v>=0&&v<max[k]))return null;o[k]=v;}return o;}
 try{const sv=avParse(localStorage.getItem('eiskuer_avatar'));if(sv)AV=sv;}catch(e){}
 function avLook(){const h=AV_OPT.hair[AV.hair];return {skin:AV_OPT.skin[AV.skin],leg:AV_OPT.skin[AV.skin],hair:h,hair2:shade(h,-.22),h:AV_OPT.h[AV.h],style:AV_OPT.style[AV.style],
-  eye:AV_OPT.eye[AV.eye],lips:AV_OPT.lips[AV.lips],frk:!!AV.frk,blush:!!AV.blush,glass:!!AV.glass,scr:AV_OPT.scr[AV.scr],avatar:true};}
+  eye:AV_OPT.eye[AV.eye],lips:AV_OPT.lips[AV.lips],frk:!!AV.frk,blush:!!AV.blush,glass:!!AV.glass,scr:AV_OPT.scr[AV.scr],boot:AV_OPT.boot[AV.boot||0],avatar:true};}
 function avApply(){const lk=avLook(); sk.look=lk; if(TEAM[0]) TEAM[0].look=lk; if(R3){refreshModel(sk); if(TEAM[0]) refreshModel(TEAM[0]);} try{localStorage.setItem('eiskuer_avatar',avCode());}catch(e){}}
 const V=(f,u,s)=>[f,u,s], add3=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]], lerp3=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k];
 function mirrorPose(p){const q={};for(const k in p){let nk=k;if(/L$/.test(k))nk=k.slice(0,-1)+'R';else if(/R$/.test(k))nk=k.slice(0,-1)+'L';q[nk]=[p[k][0],p[k][1],-p[k][2]];}return q;}
@@ -2459,7 +2460,9 @@ function v2Mesh(mod,mirror,D){ D=D||V2G; const mat=D.mat.clone(); mod.v2=true; m
     const hair=new THREE.SkinnedMesh(D.hairG,hm); hair.bindMode='detached'; hair.bind(skel,new THREE.Matrix4()); hair.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e4); hair.frustumCulled=false; hair.castShadow=!mirror; mod.grp.add(hair); mod.v2hair=hair; }
   if(D.parts&&D.parts.length){ boot.visible=false; U.uBoot.value=-9; mod.v2parts=[]; const LKm=mod.look||{}, hst=D.boy?'pony':v2HairStyle(LKm); if(!D.boy) v2HairNeed(hst); const hairP=(!D.boy&&hst!=='pony'&&Array.isArray(V2HAIR[hst]))?V2HAIR[hst]:null;
     const plist=hairP?D.parts.filter(p=>!/haar|hair/i.test(p.name)).concat(hairP):D.parts;
-    for(const p of plist){ const pm=p.mat.clone(); if(/haar|hair/i.test(p.name)){ const HU=v2HairMat(pm,p.g,D,mod); mod.v2hairU=HU; } if(/kufe|stahl/i.test(pm.name||'')){ pm.color.set('#d9dde3'); pm.metalness=.3; pm.roughness=.25; } if(/outfit/i.test(p.name)){ pm.roughness=.78; pm.metalness=0; pm.roughnessMap=null; pm.metalnessMap=null; } if(/outfit|mieder|rock/i.test(p.name)){ const CU=Object.assign({uMain:{value:new THREE.Color('#1e3fa8')},uSpk:{value:new THREE.Color('#ffffff')}},neonU(D,/rock/i.test(p.name)?1:0)); if(/rock/i.test(p.name)){ p.g.computeBoundingBox(); CU.uHem.value=p.g.boundingBox.min.y+.035; } (mod.v2cos=mod.v2cos||[]).push(CU);
+    for(const p of plist){ const pm=p.mat.clone(); if(/haar|hair/i.test(p.name)){ const HU=v2HairMat(pm,p.g,D,mod); mod.v2hairU=HU; } if(/kufe|stahl/i.test(pm.name||'')){ pm.color.set('#d9dde3'); pm.metalness=.3; pm.roughness=.25; }
+      else if(/skate/i.test(pm.name||'')&&!D.boy){ const BU={uBootC:{value:new THREE.Color(1,1,1)},uBootOn:{value:0}}; (mod.v2bootU=mod.v2bootU||[]).push(BU); /* nur das helle Leder färben; Sohle, Absatz und Haken bleiben */
+        pm.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,BU); sh.fragmentShader='uniform vec3 uBootC;uniform float uBootOn;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n { float bl=dot(diffuseColor.rgb,vec3(0.3,0.59,0.11)); float sat=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)); diffuseColor.rgb=mix(diffuseColor.rgb,uBootC*clamp(bl*1.25,0.0,1.1),uBootOn*smoothstep(0.22,0.45,bl)*(1.0-smoothstep(0.12,0.3,sat))); }'); }; pm.customProgramCacheKey=()=>'v2bootc'; } if(/outfit/i.test(p.name)){ pm.roughness=.78; pm.metalness=0; pm.roughnessMap=null; pm.metalnessMap=null; } if(/outfit|mieder|rock/i.test(p.name)){ const CU=Object.assign({uMain:{value:new THREE.Color('#1e3fa8')},uSpk:{value:new THREE.Color('#ffffff')}},neonU(D,/rock/i.test(p.name)?1:0)); if(/rock/i.test(p.name)){ p.g.computeBoundingBox(); CU.uHem.value=p.g.boundingBox.min.y+.035; } (mod.v2cos=mod.v2cos||[]).push(CU);
         pm.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,CU); sh.fragmentShader='uniform vec3 uMain,uSpk;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
           { vec3 c=diffuseColor.rgb; float lum=dot(c,vec3(0.3,0.59,0.11)); float bl=smoothstep(0.015,0.06,c.b-max(c.r,c.g));
             float spk=smoothstep(0.35,0.7,min(c.r,min(c.g,c.b)))*(1.0-bl*0.5);
@@ -2526,7 +2529,7 @@ function poseV2(m,mod,J,sc,mirror){ const D=mod.v2G, n=D.n, Dl=mod.v2D, P=mod.v2
 }
 function v2Colors(mod,LK,CO){ const U=mod.v2U, D=mod.v2G, av=LK&&(LK.avatar||LK.varied);
   if(U.uMask){ U.uMaskOn.value=(av&&D.mask)?1:0; if(av){ U.uSkinN.value.set(LK.skin); U.uEye.value.set(LK.eye||'#5b3a22'); U.uLip.value.set(LK.lips||'#d98390'); } }
-  if(mod.v2hairU){ if(av&&LK.hair){ mod.v2hairU.uHair.value.set(LK.hair); mod.v2hairU.uHairOn.value=1; } else mod.v2hairU.uHairOn.value=0; } const neo=CO.xmas?2:(CO.neon&&!D.boy?1:0); if(mod.v2hat) mod.v2hat.visible=!!CO.xmas; if(U.uNeon) U.uNeon.value=neo; if(mod.v2cos) for(const CU of mod.v2cos){ CU.uMain.value.set(CO.v2||CO.d1||'#1e3fa8'); CU.uSpk.value.set(CO.v2s||'#ffffff'); if(CU.uNeon) CU.uNeon.value=neo; } if(!mod.v2G.boy) mod.v2U.uSuit.value.set(CO.d1||'#ffffff'); if(mod.v2hair&&LK.hair) mod.v2hair.material.color.set(LK.hair); if(!mod.v2G.boy){ if(av&&LK.hair) mod.v2U.uScalp.value.set(LK.hair).multiplyScalar(.8); else mod.v2U.uScalp.value.copy(mod.v2G.hair0||mod.v2U.uScalp.value).multiplyScalar(.8); mod.v2U.uScalpOn.value=1; } }
+  if(mod.v2hairU){ if(av&&LK.hair){ mod.v2hairU.uHair.value.set(LK.hair); mod.v2hairU.uHairOn.value=1; } else mod.v2hairU.uHairOn.value=0; } if(mod.v2bootU){ const bc=(av&&LK.boot)||'#ffffff', on=bc.toLowerCase()!=='#ffffff'?1:0; for(const BU of mod.v2bootU){ BU.uBootC.value.set(bc); BU.uBootOn.value=on; } } const neo=CO.xmas?2:(CO.neon&&!D.boy?1:0); if(mod.v2hat) mod.v2hat.visible=!!CO.xmas; if(U.uNeon) U.uNeon.value=neo; if(mod.v2cos) for(const CU of mod.v2cos){ CU.uMain.value.set(CO.v2||CO.d1||'#1e3fa8'); CU.uSpk.value.set(CO.v2s||'#ffffff'); if(CU.uNeon) CU.uNeon.value=neo; } if(!mod.v2G.boy) mod.v2U.uSuit.value.set(CO.d1||'#ffffff'); if(mod.v2hair&&LK.hair) mod.v2hair.material.color.set(LK.hair); if(!mod.v2G.boy){ if(av&&LK.hair) mod.v2U.uScalp.value.set(LK.hair).multiplyScalar(.8); else mod.v2U.uScalp.value.copy(mod.v2G.hair0||mod.v2U.uScalp.value).multiplyScalar(.8); mod.v2U.uScalpOn.value=1; } }
 
 // ---------- Modellierter Kopf + Haarschale ----------
 let HEADGEO=null, HAIRGEO=null;
@@ -2886,12 +2889,13 @@ function buildAvatarPanel(){
    <div class="row" style="opacity:.6;font-size:12px">Brille, Ohrringe und Sommersprossen folgen.</div>
    ${sec('Kostüm')}
    <div class="row"><div class="lab">FARBE</div>${Object.entries(COSTUMES).map(([k,c])=>`<span class="sw cosw${costume===k?' on':''}" data-c="${k}" title="${c.n}" style="background:linear-gradient(135deg,${c.v2||c.d1} 55%,${c.v2s||'#ffffff'} 56%)"></span>`).join('')}</div>
+   <div class="row"><div class="lab">SCHLITTSCHUHE</div>${sw('boot',AV_OPT.boot)}</div>
    ${sec('Figur')}
    <div class="row"><div class="lab">GRÖSSE</div>${ch('h',AV_OPT.hN)}</div>
    ${sec('Avatar-Code')}
    <div class="row"><div class="lab">Code auf anderen Geräten einfügen, um denselben Avatar zu bekommen</div><span class="avcode" id="avCode">${avCode()}</span>
      <button class="chip" id="avCopy">Kopieren</button></div>
-   <div class="row"><input id="avIn" placeholder="EK1-…" maxlength="14"> <button class="chip" id="avLoad">Code übernehmen</button> <span id="avMsg" style="font-size:12px;opacity:.8"></span></div>`;
+   <div class="row"><input id="avIn" placeholder="EK1-…" maxlength="15"> <button class="chip" id="avLoad">Code übernehmen</button> <span id="avMsg" style="font-size:12px;opacity:.8"></span></div>`;
   const P0=document.getElementById('avPanel');
   P0.querySelectorAll('[data-k]').forEach(el=>el.onclick=()=>{AV[el.dataset.k]=+el.dataset.v; sk.look=avLook(); if(R3)refreshModel(sk); rig.cur=null; buildAvatarPanel();});
   P0.querySelectorAll('.cosw').forEach(el=>el.onclick=()=>{costume=el.dataset.c; try{localStorage.setItem('eiskuer_costume',costume);}catch(e){} if(R3)refreshModel(sk); buildAvatarPanel();});
