@@ -40,7 +40,7 @@ h1{font-size:40px;margin:0;letter-spacing:1px;font-weight:800;background:linear-
 .lv.up{border-style:dashed;text-align:center}
 .sec{margin:16px 0 6px;font-size:13px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#ffd76a;opacity:.9}
 .avc{display:flex;gap:12px;align-items:stretch}
-.avpic{width:96px;min-width:96px;height:118px;border-radius:14px;background:#0d1330 center/cover no-repeat;border:1px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:42px;cursor:pointer}
+.avpic{width:138px;min-width:138px;height:184px;border-radius:14px;background:#0d1330 center/cover no-repeat;border:1px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:42px;cursor:pointer}
 .avr{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
 .cosg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.cosg .lv{margin:0;padding:7px 9px}.cosg .lv b{font-size:13px}
 .avr>.lv{margin:0;padding:8px 10px}.avr>.lv b{font-size:14px}.avr>.lv span{font-size:11px;opacity:.75}
@@ -2194,7 +2194,7 @@ function v2HairNeed(st){ if(!V2G||st==='pony'||V2HAIR[st]||!V2HAIRF[st]||!V2LDR)
     const parts=[]; for(const o of sks){ const pg=o.geometry.clone(); pg.applyMatrix4(o.matrixWorld); pg.deleteAttribute('tangent'); const map=o.skeleton.bones.map(bb=>V2G.ix[bb.name.replace(/^mixamorig:?/,'')]??0), si2=pg.attributes.skinIndex;
       for(let v=0;v<si2.count;v++) for(let j=0;j<4;j++){ const k=j===0?si2.getX(v):j===1?si2.getY(v):j===2?si2.getZ(v):si2.getW(v); si2.setComponent(v,j,map[k]); } if(/karten/i.test(o.material.name||'')){ pg.computeBoundingBox(); const bb=pg.boundingBox, cx=(bb.min.x+bb.max.x)/2, cy=bb.max.y-.1, cz=(bb.min.z+bb.max.z)/2, pp=pg.attributes.position, nn=pg.attributes.normal; for(let v=0;v<pp.count;v++){ const x=pp.getX(v)-cx, y=(pp.getY(v)-cy)*.6, z=pp.getZ(v)-cz, l=Math.hypot(x,y,z)||1; nn.setXYZ(v,x/l,y/l,z/l); } }
       parts.push({g:pg,mat:o.material,name:'Haar_'+st}); }
-    V2HAIR[st]=parts; if(R3){for(const [mm,e] of R3.models){for(const k in e)R3.scene.remove(e[k].grp);} R3.models.clear();} }).catch(e=>{console.warn('Frisur',st,e); V2HAIR[st]=null;}); }
+    V2HAIR[st]=parts; if(typeof refreshAvPic==='function'&&state==='menu') setTimeout(()=>refreshAvPic(),50); if(R3){for(const [mm,e] of R3.models){for(const k in e)R3.scene.remove(e[k].grp);} R3.models.clear();} }).catch(e=>{console.warn('Frisur',st,e); V2HAIR[st]=null;}); }
 function loadV2(){ if(V2G||V2L) return; V2L=1;
   // Modelle als Binärdatei (.glb) laden – kein Base64-Umweg mehr (schneller, weniger Speicher); .json bleibt als Rückfall
   const getJ=(f)=>{ const gb=f.replace(/\.json$/,'.glb'); return fetch(gb).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).catch(()=>fetch(f).then(r=>{if(!r.ok)throw 0;return r.json();})); };
@@ -2905,7 +2905,7 @@ function avViewRect(){return landscape?{x:0,y:0,w:W-Math.min(420,W*.46),h:H}:{x:
 function updateAvatar(dt,now){ const t=now/1000; sk.x=0; sk.y=0; sk.v=0; sk.z=0; sk.pose='stand'; sk.face=0; if(!AVS.drag) AVS.rot+=dt*.25; sk.head=PI/2+AVS.rot; rigUpdate(dt,t); return t; }
 function renderAvatar(t,now){
   const r=avViewRect(); g.setTransform(DPR,0,0,DPR,0,0); g.clearRect(0,0,W,H);
-  if(R3&&use3D){ sync3D(t); const c=R3.cSide, hgt=AV_OPT.h[AV.h]; if(AVS.zoom==='face'){const hp=new THREE.Vector3(), md=getModel(sk,false); let dz=1.1; if(md.v2&&md.v2P){hp.copy(md.v2P[md.v2G.ix.Head]).add(md.v2P[md.v2G.ix.HeadTop_End]).multiplyScalar(.5); dz=1.75;} else if(md.sm){hp.set(0,(.69+GRACE_META.off)*GRACE_META.S,0).applyMatrix4(md.smB[3].matrixWorld); dz=1.75;} else {md.P3.head.getWorldPosition(hp); hp.y-=.01;} c.position.set(hp.x,hp.y+.04,hp.z+dz);c.lookAt(hp);c.fov=19;} else {c.position.set(0,1.05,3.6);c.lookAt(0,.85,0);c.fov=34;}
+  if(R3&&use3D){ sync3D(t); const c=R3.cSide, hgt=AV_OPT.h[AV.h]; if(AVS.zoom==='face'){const hp=new THREE.Vector3(), md=getModel(sk,false); let dz=1.1; if(md.v2&&md.v2P){hp.copy(md.v2P[md.v2G.ix.Head]).add(md.v2P[md.v2G.ix.HeadTop_End]).multiplyScalar(.5); dz=1.75;} else if(md.sm){hp.set(0,(.69+GRACE_META.off)*GRACE_META.S,0).applyMatrix4(md.smB[3].matrixWorld); dz=1.75;} else {md.P3.head.getWorldPosition(hp); hp.y-=.01;} c.position.set(hp.x,hp.y+.04,hp.z+dz);c.lookAt(hp);c.fov=19;} else if(AVS.zoom==='pic'){ const hs=AV_OPT.h[AV.h]||1; c.position.set(0,1.28*hs,2.5); c.lookAt(0,1.17*hs,0); c.fov=34; } else {c.position.set(0,1.05,3.6);c.lookAt(0,.85,0);c.fov=34;}
     c.clearViewOffset&&c.clearViewOffset(); draw3DViews([{rect:r,cam:c}]); }
   else { g.fillStyle='#0d1330'; g.fillRect(r.x,r.y,r.w,r.h); const S=Math.min(r.h*.5/1.9,r.w*.3), fy=r.y+r.h*.9, ca=Math.cos(AVS.rot), sa=Math.sin(AVS.rot);
     drawRig(p=>[r.x+r.w/2+(p[0]*sa+p[2]*ca)*S, fy-p[1]*S, p[0]*ca-p[2]*sa], S, t, 0, 1); }
@@ -2941,15 +2941,20 @@ let holdOn=false; try{holdOn=localStorage.getItem('eiskuer_hold')==='1';}catch(e
 const HOLD=[null,null,null,null], PTR={};
 let followSpot=false; try{followSpot=localStorage.getItem('eiskuer_fspot')==='1';}catch(e){}
 let lvSel=1; try{lvSel=clamp(+(localStorage.getItem('eiskuer_lv')??1),0,2);}catch(e){}
-let avPic=null; try{avPic=localStorage.getItem('eiskuer_avpic');}catch(e){}
+let avPic=null; try{avPic=localStorage.getItem('eiskuer_avpic'); if(avPic&&avPic!=='x'&&localStorage.getItem('eiskuer_avpicv')!=='2') avPic=null; /* altes kleines Gesichtsbild -> neu aufnehmen */}catch(e){}
 // Porträt gleich beim Start: sobald Figur + Frisuren geladen sind, unsichtbar (in einem Rutsch) ein Bild aufnehmen
 let avAuto=0; const avAutoT=performance.now(); setInterval(()=>{ if(avPic||avAuto||state!=='menu'||!R3||!use3D||!(figMode==='v2'?V2G:(GRACE&&GRACE.hi))) return;
   if(figMode!=='v2'&&Object.keys(HAIRS).length<4&&performance.now()-avAutoT<15000) return; avAuto=1;
   try{ openAvatar(); const n=performance.now(); for(let i=0;i<8;i++){ const t=updateAvatar(1/60,n+i*16); renderAvatar(t,n+i*16);} closeAvatar(); }catch(e){ console.warn(e); } },700);
-function avatarSnapshot(){ try{ if(!R3||!use3D) return; const z=AVS.zoom, ro=AVS.rot; AVS.zoom='face'; AVS.rot=0; renderAvatar(performance.now()/1000,performance.now());
-    const r=avViewRect(), c3=document.getElementById('c3'), k=c3.width/W, cw=Math.min(r.w,r.h*.82), sx=(r.x+(r.w-cw)/2)*k, sy=r.y*k, sw=cw*k, sh=r.h*k;
-    const o=document.createElement('canvas'); o.width=192; o.height=236; o.getContext('2d').drawImage(c3,sx,sy,sw,sh,0,0,192,236);
-    avPic=o.toDataURL('image/jpeg',.82); try{localStorage.setItem('eiskuer_avpic',avPic);}catch(e){} AVS.zoom=z; AVS.rot=ro; }catch(e){} }
+function avHairReady(){ try{ if(figMode!=='v2'||!V2G) return true; const st=v2HairStyle(avLook()); return st==='pony'||(V2HAIR[st]&&Array.isArray(V2HAIR[st])); }catch(e){ return true; } }
+// Vorschaubild im Menü neu aufnehmen (z. B. nach Kostümwechsel) – unsichtbar in einem Rutsch; wartet, bis eine neue Frisur geladen ist
+let avPicT=0; function refreshAvPic(tries){ clearTimeout(avPicT); tries=tries||0; avPicT=setTimeout(()=>{ if(state!=='menu'||!R3||!use3D||(figMode==='v2'&&!V2G)) return;
+    try{ openAvatar(); const n=performance.now(); for(let i=0;i<6;i++){ const t=updateAvatar(1/60,n+i*16); renderAvatar(t,n+i*16);} closeAvatar(); }catch(e){ console.warn(e); }
+ },60); }
+function avatarSnapshot(){ try{ if(!R3||!use3D) return; const z=AVS.zoom, ro=AVS.rot; const dg=AVS.drag; AVS.zoom='pic'; AVS.rot=.3; AVS.drag={x:0,r:.3}; /* immer von vorn, egal wie die Figur im Editor zuletzt gedreht war */ { const n=performance.now(); let t=n/1000; for(let i=0;i<5;i++) t=updateAvatar(1/60,n+i*16); const m=getModel(sk,false); if(m&&m.v2sw) m.v2sw.forEach(S=>{S.x=null;S.U.uSwing.value.set(0,0,0);}); renderAvatar(t,n+80); } AVS.drag=dg;
+    const r=avViewRect(), c3=document.getElementById('c3'), k=c3.width/W, cw=Math.min(r.w,r.h*.75), sx=(r.x+(r.w-cw)/2)*k, sy=r.y*k, sw=cw*k, sh=r.h*k;
+    const o=document.createElement('canvas'); o.width=276; o.height=368; o.getContext('2d').drawImage(c3,sx,sy,sw,sh,0,0,276,368);
+    avPic=o.toDataURL('image/jpeg',.82); try{localStorage.setItem('eiskuer_avpic',avPic);localStorage.setItem('eiskuer_avpicv','2');}catch(e){} AVS.zoom=z; AVS.rot=ro; }catch(e){} }
 function buildMenu(){
   const LVN=SLV(.5), md=[['solo','Einzellauf','Kür mit Sprüngen'],['team','Formation','8 Läuferinnen synchron'],['pair','Paarlauf','Hebungen, Würfe, Todesspirale']];
   const who=mode==='team'?'Du läufst als eine von 8 in der Formation':mode==='pair'?'Du läufst mit deinem Partner':'Deine Läuferin';
@@ -2977,7 +2982,7 @@ function buildMenu(){
   document.getElementById('avOpen').onclick=openAvatar; document.getElementById('avPic').onclick=openAvatar;
   document.querySelectorAll('.md').forEach(b=>b.onclick=()=>{mode=b.dataset.m;try{localStorage.setItem('eiskuer_mode',mode);}catch(e){}buildMenu();});
   document.querySelectorAll('.kl').forEach(b=>b.onclick=()=>{lvSel=+b.dataset.k;try{localStorage.setItem('eiskuer_lv',lvSel);}catch(e){}buildMenu();});
-  document.querySelectorAll('.cos').forEach(b=>b.onclick=()=>{costume=b.dataset.c;try{localStorage.setItem('eiskuer_costume',costume);}catch(e){}buildMenu();});
+  document.querySelectorAll('.cos').forEach(b=>b.onclick=()=>{costume=b.dataset.c;try{localStorage.setItem('eiskuer_costume',costume);}catch(e){}buildMenu();refreshAvPic();});
   document.querySelectorAll('.sg').forEach(b=>b.onclick=()=>startLevel(+b.dataset.s,lvSel,b));
   document.getElementById('quick').onclick=e=>{const ok=SONGS.map((S,i)=>i).filter(i=>SONGS[i].F), pool=ok.length?ok:SONGS.map((S,i)=>i); startLevel(pool[Math.floor(Math.random()*pool.length)],lvSel,e.currentTarget);};
   document.getElementById('jt').innerHTML='<tr><th>Sprung</th><th>Kürzel</th><th>Absprung</th></tr>'+Object.entries(JUMPS).map(([k,j])=>`<tr><td>${j.n}</td><td>${k}</td><td class="ar"><span class="a${j.sig[0]}">${LANES[j.sig[0]]}</span> <span class="a${j.sig[1]}" style="text-shadow:0 0 6px #ffd76a">${LANES[j.sig[1]]}</span></td></tr>`).join('');
