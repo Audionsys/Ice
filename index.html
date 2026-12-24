@@ -369,7 +369,7 @@ const Chore=(()=>{
       const barB=F.bar, len=barB*8, endJ=idxAt(Tend-1);
       let j=Math.max(4,Math.ceil((introJ-F.ph)/barB)*barB+F.ph);
       if(bt(j)-B[0]>2.5){const E=EV(0,j-.5);if(E.n.length>=2)plan.push(Object.assign({c:'TRANS',b:E.n[0]},E));}
-      const flowQ=['TCI','TSP','TWH','TLI','TJU','TSP'], rhyQ=['TTW','TJU','TNH','TIN','TBL','TTW']; let fi=0,ri=0,k=0,last='',usedI=0;
+      const flowQ=['TCI','TSL','TSP','TCL','TWH','TLI','TJU','TSP'], rhyQ=['TTW','TTR','TJU','TCL','TNH','TIN','TBL','TTW']; let fi=0,ri=0,k=0,last='',usedI=0;
       const TJ=[['1S','1T'],['1F','1Lo','1T'],['2T','2S','1A']][li];
       const K=Math.floor((endJ+2-j)/len), used={};
       while(j+len<=endJ+2){
@@ -940,7 +940,7 @@ function pairify(els){ let ji=0, si=0, nl=0;
   }
   return els; }
 // Formation: Nachbarinnen in Linie, Kreis, Rad und Block fassen sich an den Händen
-function teamGrips(t){ const on=['TLI','TCI','TWH','TBL'].includes(curShape), ok=m=>['glide','trans','steps','final'].includes(m.pose)&&!(m.z>.05);
+function teamGrips(t){ const on=['TLI','TCI','TWH','TBL','TSL','TTR'].includes(curShape), ok=m=>(['glide','trans','steps','final'].includes(m.pose)||(curShape==='TSL'&&m.pose==='spiral'))&&!(m.z>.05);
   P.tgw=Math.max(0,Math.min(1,(P.tgw||0)+(on?1:-1)*.05)); for(const m of TEAM) m.ik=[]; if(P.tgw<=0) return;
   for(const m of TEAM){ if(!m.wj||!ok(m)) continue; const a=m.head+m.face, sx=-Math.sin(a), sz=Math.cos(a); let best=null, bd=1.9;
     for(const o of TEAM){ if(o===m||!o.wj||!ok(o)) continue; const dx=o.x-m.x, dz=o.y-m.y, d=Math.hypot(dx,dz); if(d>bd||d<.4) continue;
@@ -1345,6 +1345,9 @@ const TEAMDEF={
  TSP:{c:'SySp',n:'Synchron-Pirouette',bv:4.5,pose:'spin',sp:0,d:'Alle drehen gleichzeitig: Stand – Sitz – Waage'},
  TJU:{c:'JU',n:'Sprung-Element',bv:3.0,pose:'glide',sp:2.8,d:'Mohawk in die Rückwärtsfahrt, dann springen alle gleichzeitig'},
  TNH:{c:'NHE',n:'No-Hold-Element',bv:4.5,pose:'steps',sp:2.2,d:'Block ohne Handfassung mit Schritten und Mohawks'},
+ TSL:{c:'WL',n:'Waage-Linie',bv:4.2,pose:'spiral',sp:2.6,d:'Alle fassen sich an den Schultern und gehen gleichzeitig in die Waage'},
+ TTR:{c:'3er',n:'Dreiergruppen',bv:3.6,pose:'trans',sp:2.7,d:'Arm in Arm zu dritt – die Gruppe teilt sich in drei kleine Reihen'},
+ TCL:{c:'CL',n:'Cluster',bv:4.2,pose:'glide',sp:1.2,d:'Die Gruppe teilt sich in zwei Kreise, die auseinander- und wieder zusammenlaufen'},
  TME:{c:'ME',n:'Move-Element',bv:3.5,pose:'spiral',sp:1.1,d:'Sternformation mit Spiralen – das große Finale'}};
 const LOOKS=(()=>{const hair=[['#5a321b','#3d2111'],['#d9b26a','#b8904a'],['#1d1410','#0d0806'],['#8a3b1e','#6a2a14'],['#a07548','#7a5530'],['#b4552a','#8e3f1c'],['#c9a063','#a07c45'],['#6b4226','#4a2c18']];
   const skin=['#f2c4a2','#e8b48f','#c98e6b','#f5d0b5','#a8714f','#efc09a','#dba57e','#f4c9a8'], hs=[.98,1.04,.94,1.0,1.06,.95,1.02,.92], st=['bun','pony','bun','pony','bun','pony','pony','bun'];
@@ -1359,6 +1362,9 @@ function shapeOffset(shape,i,tau,H){
   const rot=(lx,ly)=>[lx*Math.cos(H)-ly*Math.sin(H),lx*Math.sin(H)+ly*Math.cos(H)];
   switch(shape){
     case 'TLI': return rot(0,(i-3.5)*2.0);
+    case 'TSL': return rot(0,(i-3.5)*.82);
+    case 'TTR': {const gI=Math.min(2,Math.floor(i/3)),k=i-gI*3,n=gI<2?3:2;return rot(gI===1?1.9:0,(gI-1)*4.4+(k-(n-1)/2)*1.4);}
+    case 'TCL': {const A=i<4,sg=A?1:-1,sep=3.6+2.6*(.5-.5*Math.cos(tau*.5)),a=(i%4)/4*TAU+sg*.6*tau;return rot(Math.cos(a)*2.5,sg*sep+Math.sin(a)*2.5);}
     case 'TTW': return rot((i-3.5)*-.45,(i-3.5)*2.0);
     case 'TCI': {const a=i/8*TAU-.5*tau;return [Math.cos(a)*5.2,Math.sin(a)*5.2];}
     case 'TWH': {const a=(i<4?0:PI)-.45*tau,r=1.5+(i%4)*1.6;return [Math.cos(a)*r,Math.sin(a)*r];}
